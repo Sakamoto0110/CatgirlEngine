@@ -1,0 +1,5 @@
+CatgirlGraphEngine SDK
+
+CatgirlGraphEngine incorporates nlohmann/json. The MIT license for this
+dependency accompanies this notice as nlohmann-json.LICENSE.MIT.
+Refer to the CatgirlGraphEngine source repository for Engine licensing terms.
