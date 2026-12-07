@@ -304,6 +304,36 @@ reviewed zero and removal. The last two scored zero with one and no
 contributions respectively. The review used disposable data only.
 See `Evidence/GraphEngine/Calibration/EditPreference/Qualification/runs/261206T151932216414Z/report.json`.
 
+## Simulate a scene draw in Calibrator
+
+- **Work ID** CGE-TODO-004.1
+- **Parent** [CGE-RM-001](ROADMAP.md#weighted-compatibility-for-scene-selection)
+- **Status** Completed
+- **Implementation owner** CatgirlsCalibrator
+- **Depends on** [CGE-TODO-004](#edit-one-preference-in-explorer)
+
+- [x] Run the installed CatgirlEngine sampler on the active scene and saved
+      preferences with an explicit domain, seed and temperature.
+- [x] Inspect alternative scores and probabilities, scoped connection weights,
+      and verified pair restrictions. Support clearing and replaying a draw.
+- [x] Validate the Release x64 debugger command and preserve local captures
+      and regression results.
+
+Checkpoint on 2026-12-07. `feat/calibrator-draw-inspector` is checked out at
+`bde6bd3` with the existing source reorganization. VAW revision 3 resolved the
+Calibrator binding. Use the installed CatgirlEngine 0.2.0.0 and the existing
+`CalibrationScene.json` debugger entry point. The weighted ABI reports scoped
+contributions for eligible alternatives and reasons on blocked alternatives.
+Any pair-specific block needs separate evidence from the connection operation.
+
+Local qualification on 2026-12-07 passed all ten Release x64 tests and the
+existing weighted-pilot and connection-edit smokes. The hidden draw smoke
+matched the direct Engine result and verified repeatability, preference-file
+integrity, six pair blocks with a portrait lock, a domain with every
+alternative blocked, and the disabled button without a scene. The regular
+launcher used the resolved F5 command and working directory at `-1800,200`.
+[Qualification reports and captures](../Evidence/GraphEngine/Calibration/DrawInspector/README.md)
+
 ## Coordinate iterative weight calibration in chat
 
 - **Work ID** CGE-TODO-005
