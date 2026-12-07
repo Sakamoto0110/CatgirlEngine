@@ -146,7 +146,7 @@ operations against exhaustive enumeration on small independent fixtures.
 
 1. Package a separate SDK candidate and use CatgirlCLI to replay the pilot,
    inspect explanations and compare seeds, limits and cancellation offline.
-2. Have CatgirlGraphExplorer display the effective selections, conflicts and
+2. Have CatgirlsCalibrator display the effective selections, conflicts and
    score contributions. Distinguish relation type from preference strength.
    Use bounded brightness and screen-space width for strength. Keep semantic
    results accessible even when the overview draws fewer strands.

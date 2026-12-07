@@ -20,7 +20,7 @@ starting the next stage. Product changes belong in the indicated repositories.
 - **Work ID** CGE-TODO-001
 - **Parent** [CGE-RM-001](ROADMAP.md#weighted-compatibility-for-scene-selection)
 - **Status** Completed
-- **Implementation owner** CatgirlGraphExplorer
+- **Implementation owner** CatgirlsCalibrator
 
 Use Explorer commit `120e2cd` as the visual baseline. Compare the same
 camera poses and the same saved cluster placements before and after editing.
@@ -98,7 +98,7 @@ in the Explorer worktree for the paired captures and measurements.
 - **Work ID** CGE-TODO-002
 - **Parent** [CGE-RM-001](ROADMAP.md#weighted-compatibility-for-scene-selection)
 - **Status** Active
-- **Implementation owner** CatgirlGraphExplorer
+- **Implementation owner** CatgirlsCalibrator
 
 Use an isolated build so the reviewed CGE-TODO-001 executable stays available.
 
@@ -198,7 +198,7 @@ for the first native pilot. Fixture weights are provisional.
       portrait draws out of 32,768 seeds in Low, Normal, High and Chaos.
       See `Evidence/GraphEngine/Calibration/Integration/CLI/weighted-replay.json`.
 - [x] Inspect effective selections, conflicts and score contributions in
-      CatgirlGraphExplorer. Check visibility, folds and anchor routing.
+      CatgirlsCalibrator. Check visibility, folds and anchor routing.
       Coordination reviewed the portrait route and the seated-camera conflict
       in `Evidence/GraphEngine/Calibration/Integration/Explorer/weighted-review.png`.
       The folded view retained the canonical destination and both anchors.
@@ -228,7 +228,7 @@ to author review.
 - **Work ID** CGE-TODO-003.5
 - **Parent** [CGE-RM-001](ROADMAP.md#weighted-compatibility-for-scene-selection)
 - **Status** Completed
-- **Implementation owner** CatgirlGraphExplorer
+- **Implementation owner** CatgirlsCalibrator
 - **Depends on** [CGE-TODO-003](#calibrate-and-qualify-weighted-selection)
 
 - [x] Have CatgirlEngine expose candidate destinations for one selected node,
@@ -266,7 +266,7 @@ remains 0.1.0.2. No production preference was saved.
 - **Work ID** CGE-TODO-004
 - **Parent** [CGE-RM-001](ROADMAP.md#weighted-compatibility-for-scene-selection)
 - **Status** Completed
-- **Implementation owner** CatgirlGraphExplorer
+- **Implementation owner** CatgirlsCalibrator
 - **Depends on** [CGE-TODO-003.5](#stage-35-calibrate-connections-in-explorer)
 
 - [x] Extend the Engine contract to preview and update a saved weight in
