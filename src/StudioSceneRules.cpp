@@ -1,4 +1,5 @@
 #include "StudioSceneRules.hpp"
+#include "StudioPoseStaging.hpp"
 #include "CatalogRevision.hpp"
 #include "StudioContextText.hpp"
 #include "StudioSceneContext.hpp"
@@ -161,6 +162,7 @@ struct Effect {
     std::vector<Resource> resources;
     std::optional<DirectedAttention> attention;
     bool conflicted = false;
+    std::string complement;
 };
 
 struct Relation {
@@ -243,9 +245,10 @@ std::optional<Effect> Action(const StudioRuleData& data, const std::string& id, 
     Effect result{id, scope, action, StudioString(definition, "text")};
     if (!StudioField(choice, "action2Id").is_null()) {
         const auto& extra = StudioDefinition(StudioField(data.rules, "action2"), complement);
-        if (StudioHas(Array(definition, "allowedAction2Ids"), complement) && !extra.is_null())
+        if (StudioHas(Array(definition, "allowedAction2Ids"), complement) && !extra.is_null()) {
+            result.complement = complement;
             result.text += " " + StudioString(extra, "text");
-        else Add(issues, "Inactive", complementScope, "'" + complement + "' is retained outside the action's domain.");
+        } else Add(issues, "Inactive", complementScope, "'" + complement + "' is retained outside the action's domain.");
     } else {
         for (const auto& row : Object(choice, "retainedAction2").items()) {
             if (row.key() == action) continue;
@@ -340,14 +343,26 @@ struct Actor {
     bool cat = false;
 };
 
-void ResolveEffects(const StudioRuleData& data, const J& characters, const std::map<std::string, Actor>& actors,
+std::string_view ActivityPosture(std::string_view key) {
+    const auto staging = std::ranges::find(studio_staging::HandPoses, key, &studio_staging::HandPose::key);
+    return staging == std::end(studio_staging::HandPoses) ? std::string_view{} : staging->posture;
+}
+
+bool HandContact(const StudioPosePlan& pose) {
+    return std::ranges::find(studio_staging::HandSupports, pose.support) != std::end(studio_staging::HandSupports);
+}
+
+bool IsMirror(const StudioPosePlan& pose) { return pose.key == studio_staging::Mirror; }
+
+bool ResolveEffects(const StudioRuleData& data, const J& characters, const std::map<std::string, Actor>& actors,
                     std::vector<Effect>& actions, std::vector<Relation>& relations, J& issues) {
+    bool blocked = false;
     // Take one snapshot per phase. A response reached before its parent is suppressed still receives its own first-phase verdict.
     for (auto* effect : Effective(actions, relations)) {
         if (effect->attention) {
             const auto& id = effect->attention->actor;
             const auto& actor = actors.at(id);
-            if (EyesClosed(actor.pose, actor.selected) || StudioLocked(StudioField(characters.at(id), "locks"), "gaze")) {
+            if (EyesClosed(actor.pose, actor.selected) || Selected(actor.selected, "gaze") == "closed" || StudioLocked(StudioField(characters.at(id), "locks"), "gaze")) {
                 Suppress(*effect, "The directed attention conflicts with a locked gaze or a pose or expression that closes both eyes.", issues);
                 continue;
             }
@@ -355,8 +370,24 @@ void ResolveEffects(const StudioRuleData& data, const J& characters, const std::
         if (std::ranges::any_of(effect->resources, [&](const auto& claim) {
                 const auto& [id, resource] = claim;
                 const auto& pose = actors.at(id).pose;
-                return resource == "hands" && (StudioHas(Array(data.rules, "occupiedHandPoses"), pose.key) ||
-                    (pose.NeedsHandPlacement() && PoseLocked(characters.at(id), pose)));
+                if (resource != "hands") return false;
+                if (StudioHas(Array(data.rules, "occupiedHandPoses"), pose.key) ||
+                    std::ranges::find(studio_staging::FixedHandPoses, pose.key) != std::end(studio_staging::FixedHandPoses))
+                    return true;
+                if (IsMirror(pose) && ((effect->id == "photograph" && effect->complement.empty()) ||
+                    (effect->id != "read" && effect->id != "photograph"))) return false;
+                if ((!ActivityPosture(pose.key).empty() || HandContact(pose) || IsMirror(pose)) &&
+                    PoseLocked(characters.at(id), pose)) {
+                    const auto& locks = StudioField(characters.at(id), "locks");
+                    if (effect->scope == id + "/action" &&
+                        (StudioLocked(locks, "action.actionId") ||
+                         (!effect->complement.empty() && StudioLocked(locks, "action.action2Id")))) {
+                        blocked = true;
+                        Add(issues, "Invalid", effect->scope, "The locked activity and locked pose require the same hands.");
+                    }
+                    return true;
+                }
+                return false;
             }))
             Suppress(*effect, "The activity needs hands already occupied by the selected pose or fixed by its lock.", issues);
     }
@@ -377,6 +408,7 @@ void ResolveEffects(const StudioRuleData& data, const J& characters, const std::
         if (std::ranges::any_of(effects, [&](const auto* effect) { return effect->attention != effects.front()->attention; }))
             for (auto* effect : effects)
                 Suppress(*effect, "The participant has more than one directed attention target in the same moment.", issues);
+    return blocked;
 }
 
 std::string InteractionText(const std::vector<Relation>& relations, const std::map<std::string, std::string>& labels) {
@@ -467,6 +499,9 @@ public:
 
     std::vector<std::string> fields_;
     std::set<std::string> mascot_;
+    std::map<std::string, std::string> cameraCrops_;
+    std::set<std::string> croppedMirrors_;
+    bool blocked_ = false;
 
 private:
     struct Subject { std::string text; std::vector<std::string> ids; };
@@ -642,6 +677,13 @@ private:
             if (field == "coastalWeather" && !setting->weather.empty()) return "Coastal conditions: " + std::string(setting->weather) + ".";
             return {};
         }
+        if (field == "palette" && id == "mono" && !active_.empty()) {
+            if (Plain()) {
+                Issue(field, "'mono' is retained because the selected plain backdrop has no scenery to render.");
+                return {};
+            }
+            return Render("Use muted monochrome tones only in the environment, with {{sceneAccentColor}} as the environment accent. Preserve the participant colors.", {}, depth);
+        }
         if (field == "format" || variant == std::end(studio_text::Variants))
             return Render(variant == std::end(studio_text::Variants) ? std::string_view(canonical) : variant->environment, {}, depth);
         bool unavailable = false;
@@ -651,7 +693,36 @@ private:
             Issue(field, "'" + id + "' needs at least one active participant in its target.");
             return {};
         }
-        if (field == "camera" && !Camera(id, subject)) return {};
+        if (field == "camera") {
+            if (id == "exp2-seated-editorial" && !Camera(id, subject)) return {};
+            if (subject && Contains(studio251::CloseCropCameras, id)) {
+                const bool mirror = std::ranges::any_of(subject->ids, [&](const auto& actor) { return IsMirror(actors_.at(actor).pose); });
+                if (mirror) {
+                    const auto& locks = StudioField(StudioField(draft_, "scene"), "locks");
+                    if (!StudioLocked(locks, "camera")) {
+                        Issue("camera", "'" + id + "' is retained. The mirror pose requires a full reflection.");
+                        return Render("keep {{subjects}} in full-body view with room around each silhouette", subject, depth);
+                    }
+                    const auto& characters = StudioField(draft_, "characters");
+                    for (const auto& actor : subject->ids) {
+                        const auto& pose = actors_.at(actor).pose;
+                        if (!IsMirror(pose)) continue;
+                        if (PoseLocked(characters.at(actor), pose) || mascot_.contains(actor)) {
+                            blocked_ = true;
+                            Issue("camera", "The locked crop cannot include the full reflection required by the fixed mirror pose or mascot composition.", "Invalid");
+                            return {};
+                        }
+                        croppedMirrors_.insert(actor);
+                    }
+                    Issue("camera", "The editable mirror pose follows the locked crop while retaining the phone viewpoint.");
+
+                }
+            }
+            if (!Camera(id, subject)) return {};
+            constexpr std::array crops{"portrait"sv, "waist"sv, "knees"sv, "closeabove"sv};
+            if (subject && Contains(crops, id))
+                for (const auto& actor : subject->ids) cameraCrops_.emplace(actor, id);
+        }
         const auto wording = !subject ? variant->environment : variant->people.empty() ? std::string_view(canonical) : variant->people;
         auto rendered = Render(wording, subject, depth);
         if (field != "composition" || id != "mascot" || !subject) return rendered;
@@ -687,7 +758,8 @@ J PersistedSelection(J selected) {
 }
 
 J ActorPlan(const std::string& id, const Actor& actor, const J& attention, const J& sceneSelection,
-            bool mascot, bool walking, bool usingHands, const std::string& action, J& issues, bool legacy) {
+            bool mascot, bool walking, bool usingHands, std::string_view cameraCrop, bool croppedMirror,
+            const std::string& action, J& issues, bool legacy) {
     auto appearance = actor.selected;
     auto poseText = actor.pose.text;
     std::string_view expressionMode = "standard", gazeMode = "standard";
@@ -696,11 +768,15 @@ J ActorPlan(const std::string& id, const Actor& actor, const J& attention, const
             Add(issues, "Inactive", id + "/streamProp", "'rgb' is retained. It requires a declared streaming setup in the background.");
             appearance["values"]["streamProp"] = "none";
         }
-        if (actor.pose.NeutralStanding() && walking) poseText = "keeping her torso upright while taking a natural step";
-        else if (actor.pose.NeutralStanding() && usingHands) poseText = "standing upright with her weight balanced over her feet";
-        else if (actor.pose.key == "idlePose:exp2-shore-step" && usingHands)
-            poseText = "taking a relaxed step with her head turned slightly";
-        if (poseText != actor.pose.text)
+        const auto posture = ActivityPosture(actor.pose.key);
+        if (IsMirror(actor.pose)) {
+            poseText = studio_staging::MirrorFraming;
+            if (!croppedMirror) poseText += " with her entire reflection visible from head to toe";
+        }
+        else if (actor.pose.NeutralStanding() && walking) poseText = "keeping her torso upright while taking a natural step";
+        else if (usingHands && !posture.empty()) poseText = posture;
+        if ((!IsMirror(actor.pose) && poseText != actor.pose.text) ||
+            (usingHands && HandContact(actor.pose)))
             Add(issues, "Inactive", id + "/pose", "The saved pose is retained. Its arm or foot placement follows the effective activity.");
         if (!actor.pose.support.empty()) {
             const auto background = Selected(sceneSelection, "background");
@@ -709,7 +785,7 @@ J ActorPlan(const std::string& id, const Actor& actor, const J& attention, const
                 if (support.id == actor.pose.support) backgrounds.push_back(std::string(support.background));
             if (std::ranges::find(backgrounds, background) != backgrounds.end()) {
                 const auto contact = std::ranges::find(studio_text::Supports, actor.pose.support, &studio_text::Support::id);
-                if (contact != std::end(studio_text::Supports)) {
+                if ((!usingHands || !HandContact(actor.pose)) && contact != std::end(studio_text::Supports)) {
                     std::string phrase(contact->contact);
                     if (!phrase.empty() && phrase.front() >= 'a' && phrase.front() <= 'z') phrase.front() -= 'a' - 'A';
                     poseText += ". " + phrase;
@@ -720,6 +796,30 @@ J ActorPlan(const std::string& id, const Actor& actor, const J& attention, const
         }
         if (!actor.pose.edge.empty() && !mascot) Add(issues, "Inactive", id + "/pose",
             "The pose's " + actor.pose.edge + " frame-edge placement requires the mascot composition to target this participant. The independent body posture is used.");
+        if (!cameraCrop.empty()) {
+            // Scope substitutions to the authored pose and its compatible support.
+            // Keep the conjunction that introduces an independent arm instruction.
+            poseText = Replace(std::move(poseText), " with feet planted securely and hands", " with hands");
+            poseText = Replace(std::move(poseText), " with ankles lightly crossed and both hands", " with both hands");
+            poseText = Replace(std::move(poseText), " with ankles crossed and hands", " with hands");
+            poseText = Replace(std::move(poseText), " with ankles lightly crossed and shoulders", " with shoulders");
+            poseText = Replace(std::move(poseText), " with her ankles lightly crossed and her upper", " with her upper");
+            poseText = Replace(std::move(poseText), " with her feet supported and hands", " with hands");
+            constexpr std::array croppedDetails{
+                " with her feet on the deck"sv, " with feet together"sv, " with her feet together"sv,
+                " with her feet planted securely"sv, " with both feet set naturally"sv,
+                " with her ankles comfortably crossed"sv, " with ankles comfortably crossed"sv,
+                " with her ankles lightly crossed"sv, " with her ankles crossed"sv,
+                ", ankles lightly crossed"sv, ", one foot slightly forward"sv,
+                " while her feet remain in a relaxed three-quarter stance"sv, " with her feet dangling"sv,
+                " with her weight on one foot"sv, " with one foot placed slightly behind the other"sv,
+                ", weight evenly on both feet"sv, " with her weight evenly on both feet"sv,
+                " and both feet set naturally"sv, " with both feet off the ground"sv,
+                "[cat: and her tail wrapped around her feet]"sv, "[cat:, tail wrapped around her feet]"sv,
+                " and her feet lifted behind her"sv, " with her feet supported"sv,
+            };
+            for (const auto detail : croppedDetails) poseText = Replace(std::move(poseText), detail, "");
+        }
         const auto expression = Selected(actor.selected, "expression");
         const auto gaze = Selected(actor.selected, "gaze");
         if (actor.pose.eyesClosed && Wink(expression)) {
@@ -911,13 +1011,29 @@ J StudioSceneRules::Project(J draft) const {
         if (auto action = Action(data_, id, characters.at(id), actors.at(id).pose, issues)) actions.push_back(std::move(*action));
     for (const auto& interaction : draft.at("interactions"))
         if (auto relation = Interaction(data_, interaction, characters, labels, issues)) relations.push_back(std::move(*relation));
-    ResolveEffects(data_, characters, actors, actions, relations, issues);
+    const bool effectsBlocked = ResolveEffects(data_, characters, actors, actions, relations, issues);
     J actionIds = J::object(), relationIds = J::object(), answerIds = J::object(), attention = J::object();
     std::map<std::string, std::string> actionText;
     std::set<std::string> hands;
     for (const auto& effect : actions) if (!effect.conflicted) {
         actionIds[effect.owner] = effect.id;
-        actionText.emplace(effect.owner, effect.text);
+        auto wording = effect.text;
+        if (IsMirror(actors.at(effect.owner).pose)) {
+            if (effect.id == "read") {
+                wording = "Reads " + std::string(studio_staging::SupportedBook) + ".";
+                if (effect.complement == "turn-page") wording += " Turns a page with the hand that is free of the phone.";
+                if (effect.complement == "adjust-glasses") wording += " Adjusts her reading glasses with the hand that is free of the phone.";
+            } else if (effect.id == "photograph") {
+                wording = "Takes the photograph with the smartphone already aimed into the mirror.";
+                if (effect.complement == "adjust-camera") wording += " Adjusts the phone camera with her free hand.";
+            }
+        } else if (effect.id == "read") {
+            if (effect.complement == "turn-page")
+                wording = "Supports an open book with one hand. Turns a page with the other.";
+            if (effect.complement == "adjust-glasses")
+                wording = "Supports an open book with one hand and adjusts her reading glasses with the other.";
+        }
+        actionText.emplace(effect.owner, std::move(wording));
     }
     for (const auto& relation : relations) if (!relation.effect.conflicted) {
         relationIds[relation.effect.owner] = relation.effect.id;
@@ -930,6 +1046,10 @@ J StudioSceneRules::Project(J draft) const {
         if (!attention.contains(claim.actor))
             attention[claim.actor] = {{"kind", claim.kind}, {"target", claim.target}, {"sources", J::array()}};
         attention[claim.actor]["sources"].push_back(effect->scope);
+        if (IsMirror(actors.at(claim.actor).pose)) {
+            if (claim.kind == "book") attention[claim.actor]["text"] = "looking down at the open book resting on its stand";
+            if (claim.kind == "camera") attention[claim.actor]["text"] = "looking at the screen of the smartphone aimed into the mirror";
+        }
     }
     for (auto& value : attention) std::ranges::sort(value["sources"].get_ref<J::array_t&>());
     auto composition = Selected(selected, "composition");
@@ -940,11 +1060,16 @@ J StudioSceneRules::Project(J draft) const {
     SceneText context(data_, draft, selected, active, actors, labels, relations, issues);
     auto sceneText = useLegacy ? std::string{} : context.Compose();
     auto projectedActors = J::object();
-    for (const auto& id : active)
+    for (const auto& id : active) {
+        const auto crop = context.cameraCrops_.find(id);
+        const auto cropId = crop == context.cameraCrops_.end() ? std::string_view{} : std::string_view(crop->second);
         projectedActors[id] = ActorPlan(id, actors.at(id), StudioField(attention, id), selected, context.mascot_.contains(id),
-            StudioField(actionIds, id) == "walk", hands.contains(id), actionText[id], issues, useLegacy);
+            StudioField(actionIds, id) == "walk", hands.contains(id), cropId, context.croppedMirrors_.contains(id),
+            actionText[id], issues, useLegacy);
+        if (!cropId.empty()) projectedActors[id]["cameraCrop"] = cropId;
+    }
     Add(issues, "Unknown", "scene/CSP", "Studio checks declared applicability. Full scene satisfiability is unknown.");
-    return {{"schemaVersion", "catgirl.studio-projection/1"}, {"draft", std::move(draft)}, {"render", true},
+    return {{"schemaVersion", "catgirl.studio-projection/1"}, {"draft", std::move(draft)}, {"render", !effectsBlocked && !context.blocked_},
         {"legacyCompatibility", useLegacy}, {"sceneSelection", PersistedSelection(selected)}, {"actors", std::move(projectedActors)},
         {"effectiveActions", std::move(actionIds)}, {"effectiveInteractions", std::move(relationIds)},
         {"effectiveResponses", std::move(answerIds)}, {"effectiveAttention", std::move(attention)},

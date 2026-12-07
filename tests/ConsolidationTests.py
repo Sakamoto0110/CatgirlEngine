@@ -1,10 +1,41 @@
 """Compare the native Studio decisions and prior scene ABI with the frozen oracle."""
 
+from copy import deepcopy
 import json
 
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+def staging_contract(api, catalog, source, model):
+    """Use the archived single-actor draft without editing its fixture."""
+    draft = deepcopy(source)
+    actor = draft["characters"]["a"]
+    draft["scene"]["attributes"]["camera"] = "full"
+
+    def project(pose):
+        actor["pose"] = {"prefabId": pose}
+        out = api.scene(catalog, 5, draft, {"model": model})
+        assert out["draft"] == draft
+        return out
+
+    mug = project("caneca")
+    assert mug["effectiveActions"] == {"a": "read"}
+    assert "nearby surface" in mug["actors"]["a"]["pose"]["text"]
+    assert "Turns a page with the other" in mug["actors"]["a"]["actionText"]
+    assert not project("brucos")["effectiveActions"]
+    mirror = project("mirror-selfie-full")
+    assert "stand" in mirror["effectiveAttention"]["a"]["text"]
+    assert "free of the phone" in mirror["actors"]["a"]["actionText"]
+    draft["scene"]["attributes"]["camera"] = "portrait"
+    assert "full-body view" in project("mirror-selfie-full")["sceneText"]
+    draft["scene"]["locks"] = ["camera"]
+    locked = project("mirror-selfie-full")["actors"]["a"]
+    assert locked["cameraCrop"] == "portrait" and "head to toe" not in locked["pose"]["text"]
+    actor["locks"] = ["pose"]
+    invalid = project("mirror-selfie-full")
+    assert not invalid["render"] and any(issue["kind"] == "Invalid" for issue in invalid["issues"])
 
 
 def graph_extensions(api, catalog, dataset):
@@ -85,6 +116,8 @@ def studio_oracle(api, catalog, contracts, sources):
         case_id, draft = case["id"], case["draft"]
         oracle = expected[case_id]
         managed = oracle["managed"]
+        if case_id == "idle-control-read":
+            staging_contract(api, catalog, draft, outfit)
         result = api.scene(catalog, 5, draft, {"model": outfit})
         for key in ("issues", "effectiveActions", "effectiveInteractions", "effectiveResponses", "effectiveAttention"):
             assert result.get(key) == managed.get(key), (case_id, key, result.get(key), managed.get(key))
@@ -104,6 +137,13 @@ def studio_oracle(api, catalog, contracts, sources):
             if not result["legacyCompatibility"]:
                 assert result["sceneFields"] == managed["sceneFields"], (case_id, result["sceneFields"], managed["sceneFields"])
                 scene_text = managed["text"].split("\nFrame: ", 1)[0].removeprefix("Scene\n")
+                # Two archived scenes used a global accent despite explicit actor colors.
+                # Keep every other byte from the original managed snapshot.
+                if case_id in ("archived-B09", "archived-B12"):
+                    old = "Palette: a muted monochrome palette with teal as the only accent color."
+                    assert scene_text.count(old) == 1, case_id
+                    scene_text = scene_text.replace(old, "Palette: Use muted monochrome tones only in the environment, "
+                                                      "with teal as the environment accent. Preserve the participant colors.")
                 if "{{cgeAccentColor}}" not in result["sceneText"]:
                     assert result["sceneText"] == scene_text, case_id
         verified += 1

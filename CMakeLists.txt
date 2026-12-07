@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CatgirlGraphEngine VERSION 0.1.0.1 LANGUAGES C CXX)
+project(CatgirlGraphEngine VERSION 0.1.0.5 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -15,6 +15,7 @@ set_target_properties(catgirl-graph-core PROPERTIES POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON CXX_EXTENSIONS OFF)
 
 add_library(CatgirlGraphEngine SHARED
+    src/CalibratedConnections.cpp
     src/CatgirlGraphEngine.cpp
     src/Catalog.cpp
     src/GraphLayout.cpp
@@ -23,7 +24,8 @@ add_library(CatgirlGraphEngine SHARED
     src/StudioOutfitRules.cpp
     src/StudioSceneEdit.cpp
     src/StudioSceneRules.cpp
-    src/StudioSelectionRules.cpp)
+    src/StudioSelectionRules.cpp
+    src/WeightedSelection.cpp)
 add_library(CatgirlGraphEngine::CatgirlGraphEngine ALIAS CatgirlGraphEngine)
 target_link_libraries(CatgirlGraphEngine PRIVATE catgirl-graph-core)
 if(WIN32)
@@ -35,7 +37,7 @@ else()
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
     target_link_libraries(CatgirlGraphEngine PRIVATE OpenSSL::Crypto)
 endif()
-target_compile_definitions(CatgirlGraphEngine PRIVATE CGE_BUILD_DLL)
+target_compile_definitions(CatgirlGraphEngine PRIVATE CGE_BUILD_DLL CGE_PRODUCT_VERSION="${PROJECT_VERSION}")
 target_include_directories(CatgirlGraphEngine PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
@@ -58,6 +60,8 @@ install(TARGETS CatgirlGraphEngine EXPORT CatgirlGraphEngineTargets
 install(DIRECTORY include/CatgirlGraphEngine DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(FILES third_party/nlohmann/LICENSE.MIT
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CatgirlGraphEngine" RENAME nlohmann-json.LICENSE.MIT)
+install(FILES docs/weighted-selection.md docs/calibrated-connections.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+install(FILES tests/fixtures/calibrated-connection-weight-edit.json DESTINATION "${CMAKE_INSTALL_DOCDIR}/fixtures")
 install(EXPORT CatgirlGraphEngineTargets NAMESPACE CatgirlGraphEngine:: DESTINATION "${package_dir}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CatgirlGraphEngineConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/CatgirlGraphEngineConfigVersion.cmake" DESTINATION "${package_dir}")

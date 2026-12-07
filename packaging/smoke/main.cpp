@@ -111,6 +111,13 @@ int wmain(int argc, wchar_t** argv)
             R"({"links":[{"from":"dataset","to":"catalog#","type":"compatible","direction":"directed"},)"
             R"({"from":"dataset","to":"catalog#","type":"incompatible","direction":"directed"}]})", "{}");
         probe_operation(catalog.get(), CGE_SCENE_STUDIO_NPC, "null", R"({"operation":"sourceSelection","stored":null})");
+        const auto weighted_draft = read(probes / "weighted-scene.json");
+        probe_operation(catalog.get(), CGE_SCENE_WEIGHTED_RANK, weighted_draft, read(probes / "weighted-rank.json"));
+        probe_operation(catalog.get(), CGE_SCENE_WEIGHTED_SAMPLE, weighted_draft, read(probes / "weighted-sample.json"));
+        probe_operation(catalog.get(), CGE_SCENE_CONNECTIONS, weighted_draft, read(probes / "connections.json"));
+        const auto connection_draft = read(probes / "connection-edit-scene.json");
+        probe_operation(catalog.get(), CGE_SCENE_CONNECTIONS, connection_draft, read(probes / "connection-edit-preview.json"));
+        probe_operation(catalog.get(), CGE_SCENE_CONNECTIONS, connection_draft, read(probes / "connection-edit-update.json"));
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

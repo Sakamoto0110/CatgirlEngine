@@ -14,6 +14,12 @@ struct SceneBudget {
     std::size_t interactions = 4096;
 };
 
+struct WeightedSceneField {
+    std::string path;
+    bool scene;
+    bool nullable = false;
+};
+
 SceneJson ReadSceneJson(const std::filesystem::path& path);
 
 class SceneSearch {
@@ -40,6 +46,10 @@ public:
     SceneModel(const Graph& graph, const SceneJson& rules, std::string catalogRef, SceneBudget budget = {});
     SceneJson Rebase(const SceneJson& draft) const;
     SceneJson Evaluate(const SceneJson& draft) const;
+    std::optional<WeightedSceneField> WeightedField(const Dimension& axis) const;
+    // Returns false if the assignment would change a lock.
+    bool AssignWeightedChoice(SceneJson& owner, const WeightedSceneField& field,
+                              const Dimension& axis, std::optional<Vertex> value) const;
     SceneJson Migrate(const SceneJson& selection, std::string_view characterId, std::string_view sourceCatalogRef) const;
     SceneJson NewCharacter(SceneJson& draft, std::string_view id, std::string_view alias) const;
     SceneJson RemoveCharacter(SceneJson& draft, std::string_view id) const;

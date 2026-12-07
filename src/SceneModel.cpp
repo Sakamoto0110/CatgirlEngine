@@ -208,6 +208,33 @@ std::optional<Vertex> SceneModel::Choice(const Dimension& axis, const J& value) 
     return result;
 }
 
+std::optional<WeightedSceneField> SceneModel::WeightedField(const Dimension& axis) const {
+    if (axis.name == "prefabs.selection") return WeightedSceneField{"pose.prefabId", false};
+    if (axis.name == "scene.action") return WeightedSceneField{"action.actionId", false, true};
+    if (axis.name == "scene.action2") return WeightedSceneField{"action.action2Id", false, true};
+    if (!axis.name.starts_with("catalog.")) return {};
+    const auto name = std::string_view(axis.name).substr(8);
+    const auto scope = Get(rules_.at("fieldScopes"), name);
+    if (scope != "scene" && scope != "character") return {};
+    return WeightedSceneField{FieldPath(name), scope == "scene"};
+}
+
+bool SceneModel::AssignWeightedChoice(J& owner, const WeightedSceneField& field, const Dimension& axis,
+                                     std::optional<Vertex> value) const {
+    const auto current = PathValue(owner, field.path);
+    if (Locked(owner, field.path))
+        return value ? Choice(axis, current) == value : current.is_null();
+    if (!value) {
+        // The optional action fields are the only fields that admit absence.
+        if (auto action = owner.find("action"); action != owner.end())
+            action->erase(field.path.substr(7));
+    } else {
+        const auto& node = graph_.At(*value);
+        Put(owner, field.path, node.sourceId.empty() ? node.value : node.sourceId);
+    }
+    return true;
+}
+
 std::string SceneModel::SourceChoice(std::string_view field, const J& value) const {
     const auto* axis = Axis(field);
     const auto option = axis ? Choice(*axis, value) : std::nullopt;

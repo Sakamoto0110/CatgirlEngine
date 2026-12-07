@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "catgirl.connection-weight-edit-fixture/1",
+  "description": "Disposable mirror-selfie preference review for catalog 2.5.2. Inject the named step's saved document as request.preferences when usePreferencesFrom is present.",
+  "draft": {
+    "schemaVersion": "catgirl.scene-draft/1",
+    "catalogRef": "sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c",
+    "scene": {"attributes": {"camera": "full", "background": "exp2-dressing-mirror", "format": "portrait"}},
+    "characters": {"a": {"attributes": {"species": "catgirl", "expression": "neutral", "gaze": "exp2-downward-soft"}, "pose": {"prefabId": "mirror-selfie-full"}}},
+    "activeCharacterIds": ["a"],
+    "interactions": []
+  },
+  "rankRequest": {
+    "alternatives": [
+      {"id": "portrait", "assignments": [{"owner": "$scene", "axis": "catalog#/k:vars/k:format", "value": "catalog#/k:vars/k:format/k:options/id:portrait"}]},
+      {"id": "landscape", "assignments": [{"owner": "$scene", "axis": "catalog#/k:vars/k:format", "value": "catalog#/k:vars/k:format/k:options/id:landscape"}]}
+    ]
+  },
+  "sampleParameters": {"temperature": "normal", "seeds": [1, 64, 1, 123]},
+  "steps": [
+    {
+      "id": "previewCreate",
+      "request": {
+        "operation": "preview", "owner": "a", "expectedRevision": null,
+        "link": {"from": "prefabs#/k:prefabs/id:mirror-selfie-full", "to": "catalog#/k:vars/k:format/k:options/id:landscape", "scope": "actor-scene", "direction": "directed", "type": "preference", "weight": -0.25}
+      },
+      "expected": {"status": "ok", "revision": null, "beforeScore": 0, "afterScore": -0.25, "beforeContributionCount": 0, "afterContributionCount": 1}
+    },
+    {
+      "id": "create",
+      "request": {
+        "operation": "save", "owner": "a", "expectedRevision": null, "nextRevision": "edit-fixture-1",
+        "link": {"from": "prefabs#/k:prefabs/id:mirror-selfie-full", "to": "catalog#/k:vars/k:format/k:options/id:landscape", "scope": "actor-scene", "direction": "directed", "type": "preference", "weight": -0.25}
+      },
+      "expected": {"status": "ok", "revision": "edit-fixture-1", "savedWeight": -0.25, "landscapeScore": -0.25, "landscapeContributionCount": 1}
+    },
+    {
+      "id": "previewUpdate",
+      "usePreferencesFrom": "create",
+      "request": {
+        "operation": "preview-update", "owner": "a", "expectedRevision": "edit-fixture-1",
+        "link": {"from": "prefabs#/k:prefabs/id:mirror-selfie-full", "to": "catalog#/k:vars/k:format/k:options/id:landscape", "scope": "actor-scene", "direction": "directed", "type": "preference", "weight": 0.5}
+      },
+      "expected": {"status": "ok", "revision": "edit-fixture-1", "beforeScore": -0.25, "afterScore": 0.5, "beforeContributionCount": 1, "afterContributionCount": 1}
+    },
+    {
+      "id": "cancel",
+      "usePreferencesFrom": "create",
+      "request": {"operation": "cancel"},
+      "expected": {"status": "cancelled", "revision": "edit-fixture-1", "savedWeight": -0.25, "landscapeScore": -0.25, "landscapeContributionCount": 1}
+    },
+    {
+      "id": "update",
+      "usePreferencesFrom": "create",
+      "request": {
+        "operation": "update", "owner": "a", "expectedRevision": "edit-fixture-1", "nextRevision": "edit-fixture-2",
+        "link": {"from": "prefabs#/k:prefabs/id:mirror-selfie-full", "to": "catalog#/k:vars/k:format/k:options/id:landscape", "scope": "actor-scene", "direction": "directed", "type": "preference", "weight": 0.5}
+      },
+      "expected": {"status": "ok", "revision": "edit-fixture-2", "savedWeight": 0.5, "landscapeScore": 0.5, "landscapeContributionCount": 1, "beforeScore": -0.25, "afterScore": 0.5, "beforeContributionCount": 1, "afterContributionCount": 1}
+    },
+    {
+      "id": "zero",
+      "usePreferencesFrom": "update",
+      "request": {
+        "operation": "update", "owner": "a", "expectedRevision": "edit-fixture-2", "nextRevision": "edit-fixture-3",
+        "link": {"from": "prefabs#/k:prefabs/id:mirror-selfie-full", "to": "catalog#/k:vars/k:format/k:options/id:landscape", "scope": "actor-scene", "direction": "directed", "type": "preference", "weight": 0}
+      },
+      "expected": {"status": "ok", "revision": "edit-fixture-3", "savedWeight": 0, "landscapeScore": 0, "landscapeContributionCount": 1, "beforeScore": 0.5, "afterScore": 0, "beforeContributionCount": 1, "afterContributionCount": 1}
+    },
+    {
+      "id": "reset",
+      "usePreferencesFrom": "zero",
+      "request": {
+        "operation": "remove", "owner": "a", "expectedRevision": "edit-fixture-3", "nextRevision": "edit-fixture-4",
+        "link": {"from": "prefabs#/k:prefabs/id:mirror-selfie-full", "to": "catalog#/k:vars/k:format/k:options/id:landscape", "scope": "actor-scene", "direction": "directed", "type": "preference"}
+      },
+      "expected": {"status": "ok", "revision": "edit-fixture-4", "savedWeight": null, "landscapeScore": 0, "landscapeContributionCount": 0}
+    }
+  ]
+}

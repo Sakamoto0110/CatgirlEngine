@@ -23,7 +23,7 @@ extern "C" {
 #define CGE_VERSION_MAJOR UINT32_C(0)
 #define CGE_VERSION_MINOR UINT32_C(1)
 #define CGE_VERSION_PATCH UINT32_C(0)
-#define CGE_VERSION_BUILD UINT32_C(1)
+#define CGE_VERSION_BUILD UINT32_C(5)
 
 typedef struct cge_catalog cge_catalog;
 typedef struct cge_constraints cge_constraints;
@@ -140,11 +140,20 @@ typedef uint32_t cge_scene_operation;
 #define CGE_SCENE_STUDIO_OUTFIT UINT32_C(8)
 #define CGE_SCENE_OVERLAY_CHECK UINT32_C(9)
 #define CGE_SCENE_STUDIO_NPC UINT32_C(10)
+#define CGE_SCENE_WEIGHTED_RANK UINT32_C(11)
+#define CGE_SCENE_WEIGHTED_SAMPLE UINT32_C(12)
+#define CGE_SCENE_CONNECTIONS UINT32_C(13)
 
 /*
  * Input, request, and output match the corresponding SceneCli JSON operation.
  * An omitted request defaults to {}. Use scene_search_open for sliced queries.
  * Studio operations use the Studio projection and edit contracts introduced in 0.1.0.1.
+ * Weighted operations introduced in 0.1.0.2 take a scene draft and a bounded explicit domain of
+ * canonical alternatives. See docs/weighted-selection.md for the JSON contract.
+ * Connections introduced in 0.1.0.3 browse one origin and manage detached
+ * preference revisions. Version 0.1.0.4 adds preview and update of existing weights.
+ * Version 0.1.0.5 supports up to 1024 reviewed edges per preference document.
+ * See docs/calibrated-connections.md.
  */
 CGE_API cge_status CGE_CALL cge_v1_scene_execute(const cge_catalog* catalog, cge_scene_operation operation,
                                                 cge_utf8 input, cge_utf8 request, cge_buffer** out, cge_buffer** error);

@@ -4,8 +4,8 @@
 
 int main(void) {
     const cge_utf8 version = cge_v1_version();
-    if (cge_v1_abi_version() != CGE_ABI_VERSION || version.size != sizeof("0.1.0.1") - 1 ||
-        memcmp(version.data, "0.1.0.1", (size_t)version.size) != 0) return 1;
+    if (cge_v1_abi_version() != CGE_ABI_VERSION || version.size != sizeof(CGE_EXPECTED_VERSION) - 1 ||
+        memcmp(version.data, CGE_EXPECTED_VERSION, (size_t)version.size) != 0) return 1;
 
     cge_buffer* result = NULL;
     cge_buffer* error = NULL;

@@ -15,15 +15,17 @@ from package_catalog import read_pinned, sha256
 
 
 PRODUCT = "CatgirlGraphEngine"
-VERSION = "0.1.0.1"
-BASELINE_VERSION = "0.1.0.0"
-BASELINE_SDK_ID = "sha256:895c7fe46410e35278021a3b7fe9822f5691f41175f6a2ee28b776e67818bb0a"
+VERSION = "0.1.0.5"
+BUILD_SCOPE = "capacity1024"
+BASELINE_VERSION = "0.1.0.4"
+BASELINE_SDK_ID = "sha256:6c7d3e0b75c80c5cbae30d7528042499e6d2ad57a8adc97fce42f92af2fdaf98"
 ABI_VERSION = 1
 RUNTIME = f"bin/{PRODUCT}.dll"
 IMPORT_LIB = f"lib/{PRODUCT}.lib"
 PUBLIC_HEADER = f"include/{PRODUCT}/{PRODUCT}.h"
 CMAKE_DIR = f"lib/cmake/{PRODUCT}"
 LICENSE_DIR = f"share/licenses/{PRODUCT}"
+EDIT_FIXTURE = "fixtures/calibrated-connection-weight-edit.json"
 CATALOG_FILES = ("graph.json", "scene25.json", "manifest.json")
 SYSTEM_DLLS = {"advapi32.dll", "bcrypt.dll", "kernel32.dll", "ntdll.dll"}
 LICENSE_FILES = ("LICENSE", "LICENSE.txt", "LICENSE.md", "COPYING", "COPYING.txt", "NOTICE", "NOTICE.txt")
@@ -60,6 +62,10 @@ def install_sdk(args, engine, build, stage):
         "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded", "-DCMAKE_SHARED_LINKER_FLAGS=/Brepro",
     )
     run(args.cmake, "--build", build, "--config", "Release", "--target", PRODUCT, "--parallel", "4")
+    stage_sdk(args, engine, build, stage)
+
+
+def stage_sdk(args, engine, build, stage):
     run(args.cmake, "--install", build, "--config", "Release", "--prefix", stage)
 
     for file in (
@@ -67,6 +73,9 @@ def install_sdk(args, engine, build, stage):
         f"{CMAKE_DIR}/{PRODUCT}Config.cmake", f"{CMAKE_DIR}/{PRODUCT}ConfigVersion.cmake",
         f"{CMAKE_DIR}/{PRODUCT}Targets.cmake", f"{CMAKE_DIR}/{PRODUCT}Targets-release.cmake",
         f"{LICENSE_DIR}/nlohmann-json.LICENSE.MIT",
+        f"share/doc/{PRODUCT}/weighted-selection.md",
+        f"share/doc/{PRODUCT}/calibrated-connections.md",
+        f"share/doc/{PRODUCT}/{EDIT_FIXTURE}",
     ):
         if not (stage / file).is_file() or (stage / file).stat().st_size == 0:
             raise ValueError(f"Missing SDK file: {file}")
@@ -115,14 +124,59 @@ def validate_abi(dumpbin, candidate, baseline):
                     if not name.startswith("CGE_VERSION_") and current.get(name) != value)
     if broken:
         raise ValueError(f"Existing ABI constants changed: {broken}")
+    additions = {name: value for name, value in current.items() if name not in previous}
+    if additions:
+        raise ValueError(f"Unexpected ABI constants: {additions}")
     old_exports = read_exports(dumpbin, baseline / RUNTIME)
     exports = read_exports(dumpbin, candidate / RUNTIME)
     header = (candidate / PUBLIC_HEADER).read_text(encoding="utf-8")
     declared = set(re.findall(r"(?m)^CGE_API\s+[^;#]+?\bCGE_CALL\s+(cge_v1_\w+)\s*\(", header))
-    if old_exports - exports or exports != declared:
-        raise ValueError(f"Export mismatch; baseline missing {sorted(old_exports - exports)}, "
+    if old_exports != exports or exports != declared:
+        raise ValueError(f"Export mismatch; baseline differs by {sorted(old_exports ^ exports)}, "
                          f"header missing {sorted(exports - declared)}, DLL missing {sorted(declared - exports)}")
     return sorted(exports)
+
+
+def write_weighted_probes(probe):
+    axis = "catalog#/k:vars/k:format"
+    prefab = "prefabs#/k:prefabs/id:mirror-selfie-full"
+    values = {"portrait": 0.75, "landscape": -0.25}
+    revision = "sdk-smoke-1"
+    write_json(probe / "weighted-scene.json", {
+        "schemaVersion": "catgirl.scene-draft/1", "catalogRef": CATALOG_REF,
+        "scene": {"attributes": {"camera": "full", "background": "exp2-dressing-mirror", "format": "portrait"}},
+        "characters": {"smoke": {"attributes": {}, "pose": {"prefabId": "mirror-selfie-full"}}},
+        "activeCharacterIds": ["smoke"], "interactions": [],
+    })
+    request = {
+        "alternatives": [{"id": fmt, "assignments": [{"owner": "$scene", "axis": axis,
+                          "value": f"{axis}/k:options/id:{fmt}"}]} for fmt in values],
+        "preferenceRevision": revision,
+        "preferences": {
+            "schemaVersion": "catgirl.scene-preferences/1", "catalogRef": CATALOG_REF, "revision": revision,
+            "edges": [{"from": prefab, "to": f"{axis}/k:options/id:{fmt}", "scope": "actor-scene", "weight": weight}
+                      for fmt, weight in values.items()],
+        },
+    }
+    write_json(probe / "weighted-rank.json", request)
+    write_json(probe / "weighted-sample.json", dict(request, temperature="low", seeds=[1, 123, 1]))
+    write_json(probe / "connections.json", {
+        "operation": "browse", "source": prefab, "owner": "smoke",
+        "axis": axis, "query": "landscape", "limit": 1,
+    })
+
+
+def write_connection_edit_probes(probe, stage):
+    fixture = json.loads((stage / f"share/doc/{PRODUCT}/{EDIT_FIXTURE}").read_bytes())
+    steps = {step["id"]: step for step in fixture["steps"]}
+    create = steps["create"]["request"]
+    document = {"schemaVersion": "catgirl.scene-preferences/1", "catalogRef": CATALOG_REF,
+                "revision": create["nextRevision"],
+                "edges": [{key: create["link"][key] for key in ("from", "to", "scope", "weight")}]}
+    write_json(probe / "connection-edit-scene.json", fixture["draft"])
+    write_json(probe / "connection-edit-preview.json", dict(steps["previewUpdate"]["request"], preferences=document))
+    write_json(probe / "connection-edit-update.json", dict(steps["update"]["request"], preferences=document))
+    return steps["update"]["expected"]
 
 
 def validate_consumer(args, engine, stage, catalog, consumer):
@@ -156,6 +210,8 @@ def validate_consumer(args, engine, stage, catalog, consumer):
         }),
         "lists": {},
     })
+    write_weighted_probes(probe)
+    expected_update = write_connection_edit_probes(probe, stage)
 
     source = consumer / "src"
     install_copy = consumer / "relocated-sdk"
@@ -175,13 +231,25 @@ def validate_consumer(args, engine, stage, catalog, consumer):
     system = Path(os.environ["SystemRoot"])
     runtime_env = dict(os.environ)
     runtime_env["PATH"] = os.pathsep.join([str(system / "System32"), str(system)])
-    result = run(executable, catalog_copy, probe, cwd=consumer, env=runtime_env, capture_output=True, encoding="utf-8")
-    metadata, projection, selection, edit, outfit, overlay, npc = map(json.loads, result.stdout.splitlines())
+    result = run(executable, catalog_copy, probe, cwd=consumer, env=runtime_env, capture_output=True, encoding="utf-8",
+                 creationflags=subprocess.CREATE_NO_WINDOW)
+    metadata, projection, selection, edit, outfit, overlay, npc, rank, sample, connections, preview, update = map(
+        json.loads, result.stdout.splitlines())
     if metadata["catalogRef"] != CATALOG_REF:
         raise ValueError("The packaged DLL returned an unexpected catalog reference")
     for key, count in GRAPH_COUNTS.items():
         if metadata["statistics"][key] != count:
             raise ValueError(f"The packaged DLL returned the wrong count for {key}")
+    draws = sample.get("sampling", {}).get("draws", [])
+    probabilities = {row["id"]: row["probability"] for row in sample.get("candidates", [])}
+    breakdowns = update.get("preview", {})
+    edit_passed = (preview.get("status") == "ok" and "serialized" not in preview and
+                   preview.get("preview") == breakdowns and update.get("status") == "ok" and
+                   update.get("revision") == expected_update["revision"] and
+                   breakdowns.get("before", {}).get("score") == expected_update["beforeScore"] and
+                   breakdowns.get("after", {}).get("score") == expected_update["afterScore"] and
+                   json.loads(update["serialized"]) == update["preferences"] and
+                   [edge["weight"] for edge in update["preferences"]["edges"]] == [expected_update["savedWeight"]])
     dispatch = {
         5: projection.get("schemaVersion") == "catgirl.studio-projection/1" and projection.get("render") is True,
         6: selection.get("selection", {}).get("prefabId") == "idle",
@@ -189,17 +257,30 @@ def validate_consumer(args, engine, stage, catalog, consumer):
         8: isinstance(outfit.get("model"), str) and {"key": "outfit.mode", "value": "ready"} in outfit.get("defaults", []),
         9: overlay == {"contradicted": [0, 1]},
         10: npc == {"selection": None},
+        11: rank.get("status") == "SAT" and rank.get("ranking") == ["portrait", "landscape"]
+            and rank.get("preferenceRevision") == "sdk-smoke-1"
+            and [row["breakdown"]["score"] for row in rank["candidates"]] == [-0.25, 0.75],
+        12: sample.get("status") == "SAT" and probabilities.keys() == {"portrait", "landscape"}
+            and abs(probabilities["portrait"] - 0.98) < 1e-12
+            and [row["seed"] for row in draws] == [1, 123, 1] and draws[0] == draws[2]
+            and all(row["id"] in probabilities for row in draws),
+        13: connections.get("status") == "ok" and connections.get("total") == 1
+            and connections["rows"][0]["canAuthor"] and connections["rows"][0]["origin"] == "available"
+            and edit_passed,
     }
     failed = [operation for operation, passed in dispatch.items() if not passed]
     if failed:
         raise ValueError(f"Unexpected response from scene operations: {failed}")
     write_json(consumer / "dispatch.json", {
         "5": projection, "6": selection, "7": edit, "8": outfit, "9": overlay, "10": npc,
+        "11": rank, "12": sample, "13": connections,
+        "13-edit": {"preview": preview, "update": update},
     })
     print(f"Isolated consumer passed with ABI {ABI_VERSION}, version {VERSION}, "
-          f"graph counts {GRAPH_COUNTS}, and scene operations 5 through 10.")
+          f"graph counts {GRAPH_COUNTS}, and scene operations 5 through 13.")
     return {"catalogRef": metadata["catalogRef"], "statistics": metadata["statistics"],
-            "sceneOperations": list(dispatch), "dispatchReport": "consumer/dispatch.json"}
+            "sceneOperations": list(dispatch), "connectionOperations": ["browse", "preview-update", "update"],
+            "dispatchReport": "consumer/dispatch.json"}
 
 
 def file_hashes(root):
@@ -208,7 +289,8 @@ def file_hashes(root):
 
 
 def source_files(engine):
-    files = [engine / "CMakeLists.txt", engine / "packaging/NOTICE.txt"]
+    files = [engine / name for name in ("CMakeLists.txt", "packaging/NOTICE.txt",
+             "docs/weighted-selection.md", "docs/calibrated-connections.md", f"tests/{EDIT_FIXTURE}")]
     files.extend(engine / file for file in LICENSE_FILES if (engine / file).is_file())
     for directory in ("src", "include", "third_party", "packaging/smoke"):
         files.extend(path for path in (engine / directory).rglob("*") if path.is_file())
@@ -314,15 +396,19 @@ def qualify(args, engine, stage, baseline, catalog, scratch):
 def build_candidate(args, engine, baseline, catalog, scratch, destination):
     source, source_id, source_hashes = snapshot_sources(engine, scratch)
     stage = scratch / "install"
-    rebuilt = scratch / "rebuild-install"
-    install_sdk(args, source, scratch / "engine", stage)
+    if args.stage_build:
+        stage_sdk(args, source, args.stage_build, stage)
+    else:
+        install_sdk(args, source, scratch / "engine", stage)
     imports, exports, consumer = qualify(args, source, stage, baseline, catalog, scratch)
-    install_sdk(args, source, scratch / "rebuild-engine", rebuilt)
+    if not args.stage_build:
+        rebuilt = scratch / "rebuild-install"
+        install_sdk(args, source, scratch / "rebuild-engine", rebuilt)
+        differences = file_hashes(stage).items() ^ file_hashes(rebuilt).items()
+        if differences:
+            raise ValueError(f"The independent builds differ at {sorted({name for name, _ in differences})}")
     if file_hashes(source) != source_hashes:
         raise ValueError("A build changed the recorded source snapshot")
-    differences = file_hashes(stage).items() ^ file_hashes(rebuilt).items()
-    if differences:
-        raise ValueError(f"The independent builds differ at {sorted({name for name, _ in differences})}")
     manifest = write_manifest(stage, imports, exports)
     verify_manifest(stage, VERSION, manifest["sdkId"])
     write_json(scratch / "validation.json", {
@@ -333,7 +419,8 @@ def build_candidate(args, engine, baseline, catalog, scratch, destination):
         "baselineSdkId": BASELINE_SDK_ID,
         "sourceId": source_id,
         "sourceInventory": "sources.json",
-        "reproducible": True,
+        "reproducible": not args.stage_build,
+        "stagedBuild": str(args.stage_build) if args.stage_build else None,
         "runtimeImports": imports,
         "runtimeExports": exports,
         "files": manifest["files"],
@@ -370,24 +457,31 @@ def main():
     parser.add_argument("--cmake", help="Explicit path to cmake.exe")
     parser.add_argument("--dumpbin", help="Explicit path to the x64 dumpbin.exe")
     parser.add_argument("--generator", default="Visual Studio 18 2026", help="Installed Visual Studio CMake generator")
-    parser.add_argument("--promote", metavar="APPROVED_SDK_ID", help="Install an explicitly approved candidate by SDK ID")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--promote", metavar="APPROVED_SDK_ID", help="Install an explicitly approved candidate by SDK ID")
+    operation.add_argument("--stage-build", type=Path,
+                           help=f"Stage an existing Release build under build/{BUILD_SCOPE}")
     args = parser.parse_args()
     args.cmake = args.cmake or tool_path("cmake.exe", r"Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe")
     args.dumpbin = args.dumpbin or tool_path("dumpbin.exe", r"VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe")
 
     engine = Path(__file__).resolve().parents[1]
     package_root = engine.parent / "SDKs" / PRODUCT
-    baseline = package_root / BASELINE_VERSION
+    baseline = engine / "build/cge-todo-004/sdk-candidate"
     verify_manifest(baseline, BASELINE_VERSION, BASELINE_SDK_ID)
     catalog = package_root / "catalogs" / CATALOG_VERSION
     if any(not (catalog / file).is_file() for file in CATALOG_FILES):
         raise SystemExit("Prepare the pinned 2.5.2 catalog first with package_catalog.py")
-    build = engine / "build" / "consolidation-sdk"
-    candidate = build / "candidate"
+    build = engine / "build" / BUILD_SCOPE
+    candidate = build / "sdk-candidate"
     if build.resolve() != build or candidate.resolve() != candidate or package_root.resolve() != package_root:
         raise ValueError("SDK build and install roots must resolve to their workspace paths")
     if not args.promote:
         validate_header(engine, VERSION)
+    if args.stage_build:
+        args.stage_build = args.stage_build.resolve(strict=True)
+        if not args.stage_build.is_relative_to(build) or not (args.stage_build / "CMakeCache.txt").is_file():
+            raise ValueError(f"The staged build must be a configured directory under build/{BUILD_SCOPE}")
     build.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="sdk-", dir=build))
     print(f"Build and validation directory: {scratch}", flush=True)

@@ -1,5 +1,6 @@
 add_executable(catgirl-engine-c-header CHeader.c)
 target_link_libraries(catgirl-engine-c-header PRIVATE CatgirlGraphEngine::CatgirlGraphEngine)
+target_compile_definitions(catgirl-engine-c-header PRIVATE CGE_EXPECTED_VERSION="${PROJECT_VERSION}")
 set_target_properties(catgirl-engine-c-header PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_test(NAME engine-c-header COMMAND catgirl-engine-c-header)
@@ -53,4 +54,16 @@ if(CGE_STUDIO_CONSOLIDATION_BASELINE)
     list(APPEND abi_args --consolidation-contracts "${CGE_STUDIO_CONSOLIDATION_BASELINE}"
         --studio-sources "${origin}/data/source")
 endif()
+list(APPEND abi_args --version "${PROJECT_VERSION}")
 add_test(NAME engine-dll-abi COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/AbiTests.py" ${abi_args})
+add_test(NAME engine-weighted-selection COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/WeightedSelectionTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}"
+    --version "${PROJECT_VERSION}")
+add_test(NAME engine-calibrated-connections COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/CalibratedConnectionsTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}"
+    --version "${PROJECT_VERSION}")
+add_test(NAME engine-connection-weight-edit COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/ConnectionWeightEditTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}"
+    --version "${PROJECT_VERSION}")
+add_test(NAME engine-preference-capacity COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/PreferenceCapacityTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}")

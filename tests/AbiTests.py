@@ -252,10 +252,11 @@ def main():
     parser.add_argument("evidence", nargs="?", type=Path)
     parser.add_argument("--consolidation-contracts", type=Path)
     parser.add_argument("--studio-sources", type=Path)
+    parser.add_argument("--version", default="0.1.0.5", help="Expected runtime product version")
     args = parser.parse_args()
     dll, dataset, fixtures = args.dll, args.dataset, args.fixtures
     api = Engine(dll)
-    assert api.abi_version() == 1 and api.version().data == b"0.1.0.1"
+    assert api.abi_version() == 1 and api.version().data == args.version.encode("ascii")
     manifest, graph, rules = [(dataset / name).read_bytes() for name in ("manifest.json", "graph.json", "scene25.json")]
     catalog = api.handle(api.catalog_open, view(manifest), view(graph), view(rules))
     draft, legacy = (read(fixtures / name) for name in ("scene.json", "legacy.json"))

@@ -1,5 +1,6 @@
 #include <CatgirlGraphEngine/CatgirlGraphEngine.h>
 
+#include "CalibratedConnections.hpp"
 #include "Catalog.hpp"
 #include "JsonInput.hpp"
 #include "OverlayRules.hpp"
@@ -7,6 +8,7 @@
 #include "StudioSceneEdit.hpp"
 #include "StudioSceneRules.hpp"
 #include "StudioSelectionRules.hpp"
+#include "WeightedSelection.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -298,7 +300,7 @@ J Edit(const Catalog& catalog, J draft, const J& request) {
 
 extern "C" {
 uint32_t CGE_CALL cge_v1_abi_version(void) { return CGE_ABI_VERSION; }
-cge_utf8 CGE_CALL cge_v1_version(void) { return View("0.1.0.1"sv); }
+cge_utf8 CGE_CALL cge_v1_version(void) { return View(CGE_PRODUCT_VERSION); }
 cge_utf8 CGE_CALL cge_v1_buffer_view(const cge_buffer* buffer) { return buffer ? View(buffer->bytes) : cge_utf8{}; }
 void CGE_CALL cge_v1_buffer_release(cge_buffer* buffer) { delete buffer; }
 
@@ -463,6 +465,22 @@ cge_status CGE_CALL cge_v1_scene_execute(const cge_catalog* catalog, cge_scene_o
         auto draft = ParseJson(View(input));
         const auto options = OptionalJson(request);
         switch (operation) {
+        case CGE_SCENE_CONNECTIONS:
+            if (draft.contains("catalogRef") && draft.at("catalogRef").is_string() &&
+                draft.at("catalogRef") != data.Reference())
+                throw ApiError(CGE_CATALOG_MISMATCH, "Connections require the loaded catalog revision");
+            return Encode(CalibratedConnections(data, model, draft, options));
+        case CGE_SCENE_WEIGHTED_RANK:
+        case CGE_SCENE_WEIGHTED_SAMPLE: {
+            const auto checkCatalog = [&](const J& identity) {
+                if (identity.contains("catalogRef") && identity.at("catalogRef").is_string() &&
+                    identity.at("catalogRef") != data.Reference())
+                    throw ApiError(CGE_CATALOG_MISMATCH, "Weighted selection requires the loaded catalog revision");
+            };
+            checkCatalog(draft);
+            if (options.contains("preferences")) checkCatalog(options.at("preferences"));
+            return Encode(WeightedSelection(data, model, draft, options, operation == CGE_SCENE_WEIGHTED_SAMPLE));
+        }
         case CGE_SCENE_EVALUATE: return Encode(model.Evaluate(draft));
         case CGE_SCENE_REBASE: return Encode(model.Rebase(draft));
         case CGE_SCENE_MIGRATE: return Encode(model.Migrate(draft, options.value("characterId", "legacy-character"),

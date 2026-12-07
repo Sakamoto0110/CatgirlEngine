@@ -12,25 +12,37 @@ py -3 -B packaging/package_sdk.py
 
 The commands use local inputs and tools. Run the catalog command when the
 pinned 2.5.2 data package needs to be generated. The SDK packager reads that
-package and verifies the installed 0.1.0.0 baseline.
+package and verifies the preserved 0.1.0.4 candidate under `build/cge-todo-004/sdk-candidate`.
 
-## SDK 0.1.0.1 candidate
+## SDK 0.1.0.5 candidate
 
 The packager records a byte-for-byte copy of the build inputs in each run's
 `sources/` directory. The associated `sources.json` lists each input SHA-256 and
 the overall source identity. The packager builds and installs x64 Release twice below
-`CatgirlGraphEngine/build/consolidation-sdk/`. It uses the Engine's CMake
+`CatgirlGraphEngine/build/capacity1024/`. It uses the Engine's CMake
 install rules and a statically linked MSVC runtime. It compares every
 file from the two installs, checks the DLL's machine type and Windows imports,
-and compares its export table and public ABI constants with 0.1.0.0.
+and compares its export table and public ABI constants with 0.1.0.4.
+
+To stage the Release binary from the integration test build, configure and
+build under `build/capacity1024/engine`, then run the command below. This
+reuses the DLL and runs a separate package smoke. The validation report
+identifies the staged build.
+
+```powershell
+py -3 -B packaging/package_sdk.py --stage-build build/capacity1024/engine
+```
 
 The console consumer in `packaging/smoke` builds from a relocated SDK copy.
 It verifies the app-local DLL, the product version, ABI 1, the packaged
 catalog's identity and graph counts, and successful responses from scene
-operations 5–10. The responses are saved in `consumer/dispatch.json`. Its
+operations 5–13, including [weighted selection](../docs/weighted-selection.md)
+and the [connection browse and edit contract](../docs/calibrated-connections.md).
+The package includes the shared selfie fixture under `share/doc/CatgirlGraphEngine/fixtures/`.
+The responses are saved in `consumer/dispatch.json`. Its
 runtime PATH contains only the Windows system directories.
 
-The validated candidate is at `CatgirlGraphEngine/build/consolidation-sdk/candidate/`.
+The validated candidate is at `CatgirlGraphEngine/build/capacity1024/sdk-candidate/`.
 Each build retains a `validation.json` report in its own directory.
 The packager archives a superseded candidate in the new build's directory.
 A successful build
@@ -42,7 +54,7 @@ Point `CMAKE_PREFIX_PATH` to the package root and configure a Windows x64
 consumer using the Release configuration.
 
 ```cmake
-find_package(CatgirlGraphEngine 0.1.0.1 EXACT CONFIG REQUIRED)
+find_package(CatgirlGraphEngine 0.1.0.5 EXACT CONFIG REQUIRED)
 target_link_libraries(my_consumer PRIVATE CatgirlGraphEngine::CatgirlGraphEngine)
 
 add_custom_command(TARGET my_consumer POST_BUILD
@@ -71,10 +83,11 @@ py -3 -B packaging/package_sdk.py --promote '<approved SDK ID>'
 
 Promotion verifies the approved identity and every file hash, runs the isolated
 consumer again, and installs those exact bytes at
-`SDKs/CatgirlGraphEngine/0.1.0.1/`. An identical previously installed package
+`SDKs/CatgirlGraphEngine/0.1.0.5/`. An identical previously installed package
 can be confirmed by rerunning the command. A different installation at the
 same version stays in place and the command reports the mismatch. The older
-`SDKs/CatgirlGraphEngine/0.1.0.0/` package remains available.
+`SDKs/CatgirlGraphEngine/0.1.0.0/`, `SDKs/CatgirlGraphEngine/0.1.0.1/` and
+`SDKs/CatgirlGraphEngine/0.1.0.2/` packages remain available.
 
 ## Catalog 2.5.2
 
