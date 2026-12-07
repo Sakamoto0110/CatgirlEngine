@@ -43,8 +43,8 @@ remains a compatibility control.
 | Total structurally possible keys in the current projection | 356,652 |
 
 Reproduce from `SDKs/CatgirlEngine/catalogs/2.5.2` in the workspace.
-Verify the manifest hashes. Apply [WeightedField](../src/SceneModel.cpp)
-to each dimension and [Fields, DirectionScope and CanCoOccur](../src/WeightedSelection.cpp)
+Verify the manifest hashes. Apply [WeightedField](../src/Scenes/SceneModel.cpp)
+to each dimension and [Fields, DirectionScope and CanCoOccur](../src/Weights/WeightedSelection.cpp)
 to its choices. Exclude ambiguous IDs, self-pairs, scene-to-actor direction
 and different options of the same scalar field. Allow different options of
 one multiselect field at this stage. The result counts directed keys before
@@ -117,8 +117,8 @@ Avoid a Cartesian expansion over unrelated scene fields.
 ## 005.3 Scale the Engine before mass production
 
 Through 0.1.0.4 the [v1 contract](weighted-selection.md) capped one complete
-preference document at 128 rows. [MaxReviews](../src/WeightedSelectionInternals.hpp)
-is enforced in ranking, sampling and [connection editing](../src/CalibratedConnections.cpp).
+preference document at 128 rows. [MaxReviews](../src/Weights/WeightedSelectionInternals.hpp)
+is enforced in ranking, sampling and [connection editing](../src/Weights/CalibratedConnections.cpp).
 The current scorer scans reviews for each candidate and checks actor-scoped
 rows per actor. The schema also rejects a second row for the same scoped
 pair. Splitting work into review batches does not solve either runtime limit.

@@ -17,7 +17,7 @@ the same decisions through the SDK.
 The reference is catalog 2.5.2 with SDK 0.1.0.1 and ABI 1. Its graph contains
 7,387 vertices, 13,266 edges and 93 dimensions. Every imported edge has weight
 1.0, including structural edges. These values carry no preference judgments.
-The [search implementation](src/ConfigurationSearch.cpp) shuffles branches
+The [search implementation](src/Solver/ConfigurationSearch.cpp) shuffles branches
 using a seed in sample mode. It does not rank results by compatibility.
 
 Explorer commit `120e2cd` supplies the visual baseline. Cluster placement,
@@ -120,7 +120,7 @@ for the first native pilot. Run it against effective choices in the real
 2.5.2 catalog. Report the exact candidate domain for each comparison and
 keep the test preferences separate from installed data.
 
-Use the [constraint evaluator](src/Constraints.hpp) to decide feasibility.
+Use the [constraint evaluator](src/Solver/Constraints.hpp) to decide feasibility.
 Return the total score and a breakdown by contributing rule for valid scenes.
 Keep unresolved cases explicit. Offer two distinct operations through the
 [public API](include/CatgirlEngine/CatgirlEngine.h).

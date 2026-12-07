@@ -5,27 +5,29 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 add_library(catgirl-graph-core STATIC
-    src/ConfigurationSearch.cpp
-    src/Constraints.cpp
-    src/Graph.cpp
-    src/SceneModel.cpp)
+    src/Solver/ConfigurationSearch.cpp
+    src/Solver/Constraints.cpp
+    src/Graph/Graph.cpp
+    src/Scenes/SceneModel.cpp)
 target_compile_features(catgirl-graph-core PUBLIC cxx_std_20)
-target_include_directories(catgirl-graph-core PUBLIC src third_party)
+target_include_directories(catgirl-graph-core PUBLIC
+    src src/Api src/Catalog src/Graph src/Solver src/Scenes src/Studio src/Weights
+    third_party)
 set_target_properties(catgirl-graph-core PROPERTIES POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON CXX_EXTENSIONS OFF)
 
 add_library(CatgirlEngine SHARED
-    src/CalibratedConnections.cpp
-    src/CatgirlEngine.cpp
-    src/Catalog.cpp
-    src/GraphLayout.cpp
-    src/OverlayRules.cpp
-    src/StudioNpcRules.cpp
-    src/StudioOutfitRules.cpp
-    src/StudioSceneEdit.cpp
-    src/StudioSceneRules.cpp
-    src/StudioSelectionRules.cpp
-    src/WeightedSelection.cpp)
+    src/Weights/CalibratedConnections.cpp
+    src/Api/CatgirlEngine.cpp
+    src/Catalog/Catalog.cpp
+    src/Graph/GraphLayout.cpp
+    src/Graph/OverlayRules.cpp
+    src/Studio/StudioNpcRules.cpp
+    src/Studio/StudioOutfitRules.cpp
+    src/Scenes/StudioSceneEdit.cpp
+    src/Scenes/StudioSceneRules.cpp
+    src/Studio/StudioSelectionRules.cpp
+    src/Weights/WeightedSelection.cpp)
 add_library(CatgirlEngine::CatgirlEngine ALIAS CatgirlEngine)
 target_link_libraries(CatgirlEngine PRIVATE catgirl-graph-core)
 if(WIN32)
