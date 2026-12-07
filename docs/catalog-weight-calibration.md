@@ -42,7 +42,7 @@ remains a compatibility control.
 | Scene-to-scene directed pairs | 20,742 |
 | Total structurally possible keys in the current projection | 356,652 |
 
-Reproduce from `SDKs/CatgirlGraphEngine/catalogs/2.5.2` in the workspace.
+Reproduce from `SDKs/CatgirlEngine/catalogs/2.5.2` in the workspace.
 Verify the manifest hashes. Apply [WeightedField](../src/SceneModel.cpp)
 to each dimension and [Fields, DirectionScope and CanCoOccur](../src/WeightedSelection.cpp)
 to its choices. Exclude ambiguous IDs, self-pairs, scene-to-actor direction

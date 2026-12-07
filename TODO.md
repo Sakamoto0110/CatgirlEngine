@@ -139,7 +139,7 @@ The remaining review concerns how the author reads its three direction groups.
 
 - **Work ID** CGE-TODO-003
 - **Parent** [CGE-RM-001](ROADMAP.md#weighted-compatibility-for-scene-selection)
-- **Implementation owner** CatgirlGraphEngine
+- **Implementation owner** CatgirlEngine
 - **Status** Active
 
 The [mirror selfie review table](docs/mirror-selfie-pilot.md) is ready.
@@ -231,7 +231,7 @@ to author review.
 - **Implementation owner** CatgirlGraphExplorer
 - **Depends on** [CGE-TODO-003](#calibrate-and-qualify-weighted-selection)
 
-- [x] Have GraphEngine expose candidate destinations for one selected node,
+- [x] Have CatgirlEngine expose candidate destinations for one selected node,
       with scope, direction, eligible relation types and reasons for rejection
       or uncertainty. Keep hard conflicts and structural links read-only.
       [Operation 13](docs/calibrated-connections.md) in the isolated 0.1.0.3

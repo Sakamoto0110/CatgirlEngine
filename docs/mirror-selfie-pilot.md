@@ -235,7 +235,7 @@ retained their original digests.
 
 ## Original eligibility evidence and replay
 
-- Catalog reference `sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c`. Installed files are `SDKs/CatgirlGraphEngine/catalogs/2.5.2/{manifest,graph,scene25}.json`. The SDK's `cge_v1_graph_read` matched every installed vertex, edge and dimension record.
+- Catalog reference `sha256:a910cbc66238b0e4b7bda8e8320a3f7bd7a78934edbba78e98dc6f7d50b44d1c`. Installed files are `SDKs/CatgirlEngine/catalogs/2.5.2/{manifest,graph,scene25}.json`. The SDK's `cge_v1_graph_read` matched every installed vertex, edge and dimension record.
 - Release SDK `0.1.0.1`, ABI 1. The CLI's app-local DLL and installed SDK DLL both had SHA-256 `f012f57c6107afe1f29ae50ca638d50037b277016446653d2b77973f7167fb3c`. The existing CLI exposed the evaluator and owner-local queries. The installed ABI exposed the graph, prefab application and Studio projection.
 - The local scratch run under `%TEMP%/cge-todo-003-mirror-selfie-jbujyit5` contains `verification.json`, `source-and-sdk.json`, `sdk-application.json`, and the named draft, request, evaluation, query and projection JSON files. It passed 21 evaluations, 16 queries including expected rejections, and seven Studio projections. The console checks ran in the background with isolated inputs and a system-only PATH.
 
@@ -243,7 +243,7 @@ To replay from the workspace root while the scratch data is available, run the e
 
 ```powershell
 $pilot = Join-Path $env:TEMP 'cge-todo-003-mirror-selfie-jbujyit5'
-$catalog = 'SDKs/CatgirlGraphEngine/catalogs/2.5.2'
+$catalog = 'SDKs/CatgirlEngine/catalogs/2.5.2'
 $cli = 'CatgirlCLI/build/consolidated/bin/catgirl-scene25.exe'
 & $cli --identity
 & $cli $catalog evaluate (Join-Path $pilot 'draft-format-landscape.json')

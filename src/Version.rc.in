@@ -13,11 +13,11 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "FileDescription", "Catgirl Graph Engine"
+            VALUE "FileDescription", "Catgirl Engine"
             VALUE "FileVersion", "@PROJECT_VERSION@"
-            VALUE "InternalName", "CatgirlGraphEngine"
-            VALUE "OriginalFilename", "CatgirlGraphEngine.dll"
-            VALUE "ProductName", "CatgirlGraphEngine"
+            VALUE "InternalName", "CatgirlEngine"
+            VALUE "OriginalFilename", "CatgirlEngine.dll"
+            VALUE "ProductName", "CatgirlEngine"
             VALUE "ProductVersion", "@PROJECT_VERSION@"
         END
     END

@@ -1,10 +1,10 @@
-# CatgirlGraphEngine roadmap
+# CatgirlEngine roadmap
 
 ## Weighted compatibility for scene selection
 
 - **Work ID** CGE-RM-001
 - **Status** Active
-- **Owner** CatgirlGraphEngine
+- **Owner** CatgirlEngine
 - **Implementation** [Work items in delivery order](TODO.md#weighted-compatibility-work-items)
 
 Let users prefer combinations that work well together while retaining unusual
@@ -87,7 +87,7 @@ zero participates in the mean and cannot represent a pending review.
 The author approved this sidebar for stage 4 on 2026-12-06. Keep the
 stage 3.5 requirement for a reviewed weight when saving a new preference.
 
-### 3. Pilot weighted selection in GraphEngine
+### 3. Pilot weighted selection in CatgirlEngine
 
 #### Review one choice with the catalog author
 
@@ -123,7 +123,7 @@ keep the test preferences separate from installed data.
 Use the [constraint evaluator](src/Constraints.hpp) to decide feasibility.
 Return the total score and a breakdown by contributing rule for valid scenes.
 Keep unresolved cases explicit. Offer two distinct operations through the
-[public API](include/CatgirlGraphEngine/CatgirlGraphEngine.h).
+[public API](include/CatgirlEngine/CatgirlEngine.h).
 
 - **Rank** valid configurations. Use deterministic tie breaking and distinguish
   a proven optimum from the best result found before a limit or cancellation.
@@ -162,7 +162,7 @@ Keep the existing relations visible alongside a searchable tree of candidate
 destinations. Load branches on demand and filter by category, relation type
 and direction. Never materialize the full graph of possible pairs.
 
-GraphEngine determines eligibility and explains blocked or unresolved cases.
+CatgirlEngine determines eligibility and explains blocked or unresolved cases.
 Explorer distinguishes imported relations, available destinations, authored
 overrides and hard conflicts. Preserve direction and actor or scene scope.
 Preview a proposed link on the graph, choose its type and initial weight,

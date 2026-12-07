@@ -47,9 +47,9 @@ def write_snapshot(root, relative_path, raw):
 
 
 def snapshot_inputs(workspace, snapshot):
-    worktrees = workspace / "Worktrees"
-    explorer = worktrees / "CatgirlGraphExplorer" / "expansion25a"
-    studio = worktrees / "CatgirlStudio" / "expansion25"
+    # the 2.5 worktrees were merged into these checkouts on 2026-12-07
+    explorer = workspace / "CatgirlsCalibrator"
+    studio = workspace / "CatgirlStudio"
     for checkout in (studio, explorer):
         if not (checkout / ".git").is_file():
             raise ValueError(f"Expected the registered linked worktree at {checkout}")
@@ -114,7 +114,7 @@ def main():
     engine = Path(__file__).resolve().parents[1]
     workspace = engine.parent
     build = engine / "build" / "sdk"
-    destination = workspace / "SDKs" / "CatgirlGraphEngine" / "catalogs" / VERSION
+    destination = workspace / "SDKs" / "CatgirlEngine" / "catalogs" / VERSION
     build.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="catalog-", dir=build) as temporary:

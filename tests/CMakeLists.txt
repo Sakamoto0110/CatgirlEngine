@@ -1,5 +1,5 @@
 add_executable(catgirl-engine-c-header CHeader.c)
-target_link_libraries(catgirl-engine-c-header PRIVATE CatgirlGraphEngine::CatgirlGraphEngine)
+target_link_libraries(catgirl-engine-c-header PRIVATE CatgirlEngine::CatgirlEngine)
 target_compile_definitions(catgirl-engine-c-header PRIVATE CGE_EXPECTED_VERSION="${PROJECT_VERSION}")
 set_target_properties(catgirl-engine-c-header PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
@@ -46,7 +46,7 @@ if(CGE_STUDIO_CONTEXT)
     list(APPEND scene_args "${CGE_STUDIO_CONTEXT}")
 endif()
 add_test(NAME engine-scene-model COMMAND catgirl-engine-scenes ${scene_args})
-set(abi_args "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}" "${fixtures}")
+set(abi_args "$<TARGET_FILE:CatgirlEngine>" "${scene_data}" "${fixtures}")
 if(CGE_STUDIO_REPLAYS)
     list(APPEND abi_args "${CGE_STUDIO_REPLAYS}")
 endif()
@@ -57,13 +57,13 @@ endif()
 list(APPEND abi_args --version "${PROJECT_VERSION}")
 add_test(NAME engine-dll-abi COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/AbiTests.py" ${abi_args})
 add_test(NAME engine-weighted-selection COMMAND "${Python3_EXECUTABLE}" -B
-    "${CMAKE_CURRENT_SOURCE_DIR}/WeightedSelectionTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/WeightedSelectionTests.py" "$<TARGET_FILE:CatgirlEngine>" "${scene_data}"
     --version "${PROJECT_VERSION}")
 add_test(NAME engine-calibrated-connections COMMAND "${Python3_EXECUTABLE}" -B
-    "${CMAKE_CURRENT_SOURCE_DIR}/CalibratedConnectionsTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CalibratedConnectionsTests.py" "$<TARGET_FILE:CatgirlEngine>" "${scene_data}"
     --version "${PROJECT_VERSION}")
 add_test(NAME engine-connection-weight-edit COMMAND "${Python3_EXECUTABLE}" -B
-    "${CMAKE_CURRENT_SOURCE_DIR}/ConnectionWeightEditTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ConnectionWeightEditTests.py" "$<TARGET_FILE:CatgirlEngine>" "${scene_data}"
     --version "${PROJECT_VERSION}")
 add_test(NAME engine-preference-capacity COMMAND "${Python3_EXECUTABLE}" -B
-    "${CMAKE_CURRENT_SOURCE_DIR}/PreferenceCapacityTests.py" "$<TARGET_FILE:CatgirlGraphEngine>" "${scene_data}")
+    "${CMAKE_CURRENT_SOURCE_DIR}/PreferenceCapacityTests.py" "$<TARGET_FILE:CatgirlEngine>" "${scene_data}")

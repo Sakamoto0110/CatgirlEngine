@@ -1,4 +1,4 @@
-#include <CatgirlGraphEngine/CatgirlGraphEngine.h>
+#include <CatgirlEngine/CatgirlEngine.h>
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -65,13 +65,13 @@ int wmain(int argc, wchar_t** argv)
         if (argc != 3)
             throw std::runtime_error("Usage: cge-sdk-smoke <catalog-directory> <probe-directory>");
 
-        const HMODULE engine = GetModuleHandleW(L"CatgirlGraphEngine.dll");
+        const HMODULE engine = GetModuleHandleW(L"CatgirlEngine.dll");
         std::wstring loaded(32768, L'\0');
         const DWORD length = GetModuleFileNameW(engine, loaded.data(), static_cast<DWORD>(loaded.size()));
         if (!engine || !length || length >= loaded.size())
-            throw std::runtime_error("Unable to identify the loaded CatgirlGraphEngine.dll");
+            throw std::runtime_error("Unable to identify the loaded CatgirlEngine.dll");
         loaded.resize(length);
-        const auto expected = fs::absolute(argv[0]).parent_path() / L"CatgirlGraphEngine.dll";
+        const auto expected = fs::absolute(argv[0]).parent_path() / L"CatgirlEngine.dll";
         if (!fs::equivalent(expected, loaded))
             throw std::runtime_error("The executable loaded a DLL outside its directory");
         if (cge_v1_abi_version() != CGE_ABI_VERSION || CGE_ABI_VERSION != 1 ||

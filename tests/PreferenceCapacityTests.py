@@ -260,7 +260,7 @@ def main():
     assert args.benchmark >= 0
     api = Engine(args.dll)
     runtime = loaded_module(api, args.dll)
-    assert api.abi_version() == 1 and api.version().data == b"0.1.0.5"
+    assert api.abi_version() == 1 and api.version().data == b"0.2.0.0"
     draft = scene_draft(read(args.catalog / "manifest.json")["catalogRef"])
     with_catalog = open_catalog(api, args.catalog)
     try:

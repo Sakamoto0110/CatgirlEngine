@@ -1,4 +1,4 @@
-"""Build the reproducible Windows x64 CatgirlGraphEngine SDK candidate."""
+"""Build the reproducible Windows x64 CatgirlEngine SDK candidate."""
 
 import argparse
 import json
@@ -14,11 +14,14 @@ from package_catalog import CATALOG_REF, GRAPH_COUNTS, GRAPH_SHA256, SOURCE_HASH
 from package_catalog import read_pinned, sha256
 
 
-PRODUCT = "CatgirlGraphEngine"
-VERSION = "0.1.0.5"
-BUILD_SCOPE = "capacity1024"
-BASELINE_VERSION = "0.1.0.4"
-BASELINE_SDK_ID = "sha256:6c7d3e0b75c80c5cbae30d7528042499e6d2ad57a8adc97fce42f92af2fdaf98"
+PRODUCT = "CatgirlEngine"
+VERSION = "0.2.0.0"
+BUILD_SCOPE = "rename0200"
+# the last release under the former product name; 0.2.0.0 keeps its ABI and exports
+BASELINE_PRODUCT = "CatgirlGraphEngine"
+BASELINE_VERSION = "0.1.0.5"
+BASELINE_SCOPE = "capacity1024"
+BASELINE_SDK_ID = "sha256:7bc2fe6ac5d57a93fd3da6b0cc51816bf03e3c097baa7013cebd18ca39acde30"
 ABI_VERSION = 1
 RUNTIME = f"bin/{PRODUCT}.dll"
 IMPORT_LIB = f"lib/{PRODUCT}.lib"
@@ -104,21 +107,22 @@ def read_exports(dumpbin, runtime):
     return set(names)
 
 
-def validate_header(sdk, version):
-    header = (sdk / PUBLIC_HEADER).read_text(encoding="utf-8")
+def validate_header(sdk, version, product=PRODUCT):
+    public_header = f"include/{product}/{product}.h"
+    header = (sdk / public_header).read_text(encoding="utf-8")
     constants = {
         name: int(value)
         for name, value in re.findall(r"(?m)^#define[ \t]+(CGE_\w+)[ \t]+UINT32_C\((\d+)\)", header)
     }
     reported_version = ".".join(str(constants[f"CGE_VERSION_{part}"]) for part in ("MAJOR", "MINOR", "PATCH", "BUILD"))
     if reported_version != version or constants["CGE_ABI_VERSION"] != ABI_VERSION:
-        raise ValueError(f"Header at {sdk / PUBLIC_HEADER} declares {reported_version} "
+        raise ValueError(f"Header at {sdk / public_header} declares {reported_version} "
                          f"ABI {constants['CGE_ABI_VERSION']}; expected {version} ABI {ABI_VERSION}")
     return constants
 
 
 def validate_abi(dumpbin, candidate, baseline):
-    previous = validate_header(baseline, BASELINE_VERSION)
+    previous = validate_header(baseline, BASELINE_VERSION, BASELINE_PRODUCT)
     current = validate_header(candidate, VERSION)
     broken = sorted(name for name, value in previous.items()
                     if not name.startswith("CGE_VERSION_") and current.get(name) != value)
@@ -127,7 +131,7 @@ def validate_abi(dumpbin, candidate, baseline):
     additions = {name: value for name, value in current.items() if name not in previous}
     if additions:
         raise ValueError(f"Unexpected ABI constants: {additions}")
-    old_exports = read_exports(dumpbin, baseline / RUNTIME)
+    old_exports = read_exports(dumpbin, baseline / f"bin/{BASELINE_PRODUCT}.dll")
     exports = read_exports(dumpbin, candidate / RUNTIME)
     header = (candidate / PUBLIC_HEADER).read_text(encoding="utf-8")
     declared = set(re.findall(r"(?m)^CGE_API\s+[^;#]+?\bCGE_CALL\s+(cge_v1_\w+)\s*\(", header))
@@ -347,14 +351,14 @@ def write_json(path, value):
     path.write_bytes((json.dumps(value, indent=2, sort_keys=True) + "\n").encode("utf-8"))
 
 
-def verify_manifest(stage, version, expected_id=None):
+def verify_manifest(stage, version, expected_id=None, product=PRODUCT):
     manifest = json.loads((stage / "manifest.json").read_bytes())
     files = file_hashes(stage)
     del files["manifest.json"]
-    if (manifest["schemaVersion"] != "catgirl.graph-engine-sdk/1" or manifest["product"] != PRODUCT
+    if (manifest["schemaVersion"] != "catgirl.graph-engine-sdk/1" or manifest["product"] != product
             or manifest["version"] != version or manifest["abiVersion"] != ABI_VERSION
             or manifest["platform"] != "win-x64" or manifest["configuration"] != "Release"
-            or manifest["runtime"] != RUNTIME or manifest["importLibrary"] != IMPORT_LIB
+            or manifest["runtime"] != f"bin/{product}.dll" or manifest["importLibrary"] != f"lib/{product}.lib"
             or manifest["sdkId"] != manifest_id(manifest) or manifest["files"] != files
             or (expected_id is not None and manifest["sdkId"] != expected_id)):
         raise ValueError(f"Invalid or unexpected SDK package at {stage}")
@@ -467,8 +471,8 @@ def main():
 
     engine = Path(__file__).resolve().parents[1]
     package_root = engine.parent / "SDKs" / PRODUCT
-    baseline = engine / "build/cge-todo-004/sdk-candidate"
-    verify_manifest(baseline, BASELINE_VERSION, BASELINE_SDK_ID)
+    baseline = engine / "build" / BASELINE_SCOPE / "sdk-candidate"
+    verify_manifest(baseline, BASELINE_VERSION, BASELINE_SDK_ID, BASELINE_PRODUCT)
     catalog = package_root / "catalogs" / CATALOG_VERSION
     if any(not (catalog / file).is_file() for file in CATALOG_FILES):
         raise SystemExit("Prepare the pinned 2.5.2 catalog first with package_catalog.py")

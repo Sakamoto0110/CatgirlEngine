@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CatgirlGraphEngine VERSION 0.1.0.5 LANGUAGES C CXX)
+project(CatgirlEngine VERSION 0.2.0.0 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -14,9 +14,9 @@ target_include_directories(catgirl-graph-core PUBLIC src third_party)
 set_target_properties(catgirl-graph-core PROPERTIES POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON CXX_EXTENSIONS OFF)
 
-add_library(CatgirlGraphEngine SHARED
+add_library(CatgirlEngine SHARED
     src/CalibratedConnections.cpp
-    src/CatgirlGraphEngine.cpp
+    src/CatgirlEngine.cpp
     src/Catalog.cpp
     src/GraphLayout.cpp
     src/OverlayRules.cpp
@@ -26,45 +26,45 @@ add_library(CatgirlGraphEngine SHARED
     src/StudioSceneRules.cpp
     src/StudioSelectionRules.cpp
     src/WeightedSelection.cpp)
-add_library(CatgirlGraphEngine::CatgirlGraphEngine ALIAS CatgirlGraphEngine)
-target_link_libraries(CatgirlGraphEngine PRIVATE catgirl-graph-core)
+add_library(CatgirlEngine::CatgirlEngine ALIAS CatgirlEngine)
+target_link_libraries(CatgirlEngine PRIVATE catgirl-graph-core)
 if(WIN32)
     enable_language(RC)
     configure_file(src/Version.rc.in "${CMAKE_CURRENT_BINARY_DIR}/Version.rc" @ONLY)
-    target_sources(CatgirlGraphEngine PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/Version.rc")
-    target_link_libraries(CatgirlGraphEngine PRIVATE bcrypt)
+    target_sources(CatgirlEngine PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/Version.rc")
+    target_link_libraries(CatgirlEngine PRIVATE bcrypt)
 else()
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-    target_link_libraries(CatgirlGraphEngine PRIVATE OpenSSL::Crypto)
+    target_link_libraries(CatgirlEngine PRIVATE OpenSSL::Crypto)
 endif()
-target_compile_definitions(CatgirlGraphEngine PRIVATE CGE_BUILD_DLL CGE_PRODUCT_VERSION="${PROJECT_VERSION}")
-target_include_directories(CatgirlGraphEngine PUBLIC
+target_compile_definitions(CatgirlEngine PRIVATE CGE_BUILD_DLL CGE_PRODUCT_VERSION="${PROJECT_VERSION}")
+target_include_directories(CatgirlEngine PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
-set_target_properties(CatgirlGraphEngine PROPERTIES VERSION "${PROJECT_VERSION}" SOVERSION 1
+set_target_properties(CatgirlEngine PROPERTIES VERSION "${PROJECT_VERSION}" SOVERSION 1
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON CXX_EXTENSIONS OFF)
 if(MSVC)
     target_compile_options(catgirl-graph-core PRIVATE /utf-8)
-    target_compile_options(CatgirlGraphEngine PRIVATE /utf-8)
+    target_compile_options(CatgirlEngine PRIVATE /utf-8)
 endif()
 
-set(package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/CatgirlGraphEngine")
-configure_package_config_file(src/CatgirlGraphEngineConfig.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/CatgirlGraphEngineConfig.cmake" INSTALL_DESTINATION "${package_dir}")
-write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/CatgirlGraphEngineConfigVersion.cmake"
+set(package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/CatgirlEngine")
+configure_package_config_file(src/CatgirlEngineConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/CatgirlEngineConfig.cmake" INSTALL_DESTINATION "${package_dir}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/CatgirlEngineConfigVersion.cmake"
     VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMinorVersion)
-install(TARGETS CatgirlGraphEngine EXPORT CatgirlGraphEngineTargets
+install(TARGETS CatgirlEngine EXPORT CatgirlEngineTargets
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-install(DIRECTORY include/CatgirlGraphEngine DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+install(DIRECTORY include/CatgirlEngine DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(FILES third_party/nlohmann/LICENSE.MIT
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CatgirlGraphEngine" RENAME nlohmann-json.LICENSE.MIT)
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CatgirlEngine" RENAME nlohmann-json.LICENSE.MIT)
 install(FILES docs/weighted-selection.md docs/calibrated-connections.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 install(FILES tests/fixtures/calibrated-connection-weight-edit.json DESTINATION "${CMAKE_INSTALL_DOCDIR}/fixtures")
-install(EXPORT CatgirlGraphEngineTargets NAMESPACE CatgirlGraphEngine:: DESTINATION "${package_dir}")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CatgirlGraphEngineConfig.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/CatgirlGraphEngineConfigVersion.cmake" DESTINATION "${package_dir}")
+install(EXPORT CatgirlEngineTargets NAMESPACE CatgirlEngine:: DESTINATION "${package_dir}")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CatgirlEngineConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/CatgirlEngineConfigVersion.cmake" DESTINATION "${package_dir}")
 
 include(CTest)
 if(BUILD_TESTING)

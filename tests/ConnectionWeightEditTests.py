@@ -173,7 +173,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dll", type=Path)
     parser.add_argument("catalog", type=Path)
-    parser.add_argument("--version", default="0.1.0.5", help="Expected runtime product version")
+    parser.add_argument("--version", default="0.2.0.0", help="Expected runtime product version")
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()

@@ -423,7 +423,7 @@ def main():
     parser.add_argument("--historical-index", type=Path)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--samples", type=int, default=4096)
-    parser.add_argument("--version", default="0.1.0.5", help="Expected runtime product version")
+    parser.add_argument("--version", default="0.2.0.0", help="Expected runtime product version")
     args = parser.parse_args()
     if args.historical_index and not args.baseline_dll:
         parser.error("--historical-index requires --baseline-dll")

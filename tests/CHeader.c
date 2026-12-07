@@ -1,4 +1,4 @@
-#include <CatgirlGraphEngine/CatgirlGraphEngine.h>
+#include <CatgirlEngine/CatgirlEngine.h>
 
 #include <string.h>
 

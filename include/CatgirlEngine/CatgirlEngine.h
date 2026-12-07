@@ -1,5 +1,5 @@
-#ifndef CATGIRL_GRAPH_ENGINE_V1_H
-#define CATGIRL_GRAPH_ENGINE_V1_H
+#ifndef CATGIRL_ENGINE_V1_H
+#define CATGIRL_ENGINE_V1_H
 
 #include <stdint.h>
 
@@ -21,9 +21,9 @@ extern "C" {
 
 #define CGE_ABI_VERSION UINT32_C(1)
 #define CGE_VERSION_MAJOR UINT32_C(0)
-#define CGE_VERSION_MINOR UINT32_C(1)
+#define CGE_VERSION_MINOR UINT32_C(2)
 #define CGE_VERSION_PATCH UINT32_C(0)
-#define CGE_VERSION_BUILD UINT32_C(5)
+#define CGE_VERSION_BUILD UINT32_C(0)
 
 typedef struct cge_catalog cge_catalog;
 typedef struct cge_constraints cge_constraints;
@@ -153,6 +153,7 @@ typedef uint32_t cge_scene_operation;
  * Connections introduced in 0.1.0.3 browse one origin and manage detached
  * preference revisions. Version 0.1.0.4 adds preview and update of existing weights.
  * Version 0.1.0.5 supports up to 1024 reviewed edges per preference document.
+ * Version 0.2.0.0 renames the product from CatgirlGraphEngine to CatgirlEngine with the same ABI.
  * See docs/calibrated-connections.md.
  */
 CGE_API cge_status CGE_CALL cge_v1_scene_execute(const cge_catalog* catalog, cge_scene_operation operation,
