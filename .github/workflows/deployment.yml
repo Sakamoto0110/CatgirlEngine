@@ -1,0 +1,29 @@
+name: Windows deployment CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Validate CatgirlEngine on Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build, test, and install
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S . -B build/ci -A x64 -DBUILD_TESTING=ON
+          cmake --build build/ci --config Release --parallel
+          ctest --test-dir build/ci -C Release --output-on-failure --no-tests=error
+          cmake --install build/ci --config Release --prefix build/ci-install

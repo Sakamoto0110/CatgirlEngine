@@ -1,5 +1,6 @@
 """Build and verify the 2.5.2 data package from the registered source worktrees."""
 
+import argparse
 import hashlib
 import json
 import shutil
@@ -46,10 +47,7 @@ def write_snapshot(root, relative_path, raw):
     path.write_bytes(raw)
 
 
-def snapshot_inputs(workspace, snapshot):
-    # the 2.5 worktrees were merged into these checkouts on 2026-12-07
-    explorer = workspace / "CatgirlsCalibrator"
-    studio = workspace / "CatgirlStudio"
+def snapshot_inputs(studio, explorer, snapshot):
     for checkout in (studio, explorer):
         if not (checkout / ".git").is_file():
             raise ValueError(f"Expected the registered linked worktree at {checkout}")
@@ -113,6 +111,10 @@ def publish(staged, destination):
 def main():
     engine = Path(__file__).resolve().parents[1]
     workspace = engine.parent
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--studio-source", type=Path, default=workspace / "CatgirlStudio")
+    parser.add_argument("--calibrator-source", type=Path, default=workspace / "CatgirlsCalibrator")
+    args = parser.parse_args()
     build = engine / "build" / "sdk"
     destination = workspace / "SDKs" / "CatgirlEngine" / "catalogs" / VERSION
     build.mkdir(parents=True, exist_ok=True)
@@ -122,7 +124,7 @@ def main():
         snapshot = scratch / "input"
         generated = scratch / "generated"
         staged = scratch / "package"
-        snapshot_inputs(workspace, snapshot)
+        snapshot_inputs(args.studio_source, args.calibrator_source, snapshot)
         subprocess.run(
             [sys.executable, "-B", str(snapshot / GENERATOR_FILES[0]), str(snapshot), str(generated)],
             check=True,
