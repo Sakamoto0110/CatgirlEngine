@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CatgirlGraphEngine VERSION 0.1.0.1 LANGUAGES C CXX)
+project(CatgirlsEngine VERSION 0.1.0.1 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)

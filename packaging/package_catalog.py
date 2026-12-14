@@ -47,12 +47,11 @@ def write_snapshot(root, relative_path, raw):
 
 
 def snapshot_inputs(workspace, snapshot):
-    worktrees = workspace / "Worktrees"
-    explorer = worktrees / "CatgirlGraphExplorer" / "expansion25a"
-    studio = worktrees / "CatgirlStudio" / "expansion25"
+    explorer = workspace / "CatgirlsCalibrator"
+    studio = workspace / "CatgirlsStudio"
     for checkout in (studio, explorer):
-        if not (checkout / ".git").is_file():
-            raise ValueError(f"Expected the registered linked worktree at {checkout}")
+        if not (checkout / ".git").exists():
+            raise ValueError(f"Expected the Git checkout at {checkout}")
 
     for name, expected in SOURCE_HASHES.items():
         relative_path = f"data/{name}" if name == "scene25.json" else f"data/source/{name}"
