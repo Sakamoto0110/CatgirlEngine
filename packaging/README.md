@@ -1,6 +1,6 @@
 # Local CatgirlEngine packages
 
-Run these commands from the independent CatgirlEngine checkout in the
+Run these commands from the independent CatgirlsEngine checkout in the
 Catgirls Workspace. The build uses Python 3, CMake and Visual Studio with the
 Desktop development with C++ workload. The default generator is Visual Studio
 18 2026. Use the SDK script's `--help` for tool or generator overrides.
@@ -26,7 +26,7 @@ version 1 and the manifest schema `catgirl.graph-engine-sdk/1` are unchanged.
 The packager records a byte-for-byte copy of the build inputs in each run's
 `sources/` directory. The associated `sources.json` lists each input SHA-256 and
 the overall source identity. The packager builds and installs x64 Release twice below
-`CatgirlEngine/build/rename0200/`. It uses the Engine's CMake
+`CatgirlsEngine/build/rename0200/`. It uses the Engine's CMake
 install rules and a statically linked MSVC runtime. It compares every
 file from the two installs, checks the DLL's machine type and Windows imports,
 and compares its export table and public ABI constants with 0.1.0.5.
@@ -49,7 +49,7 @@ The package includes the shared selfie fixture under `share/doc/CatgirlEngine/fi
 The responses are saved in `consumer/dispatch.json`. Its
 runtime PATH contains only the Windows system directories.
 
-The validated candidate is at `CatgirlEngine/build/rename0200/sdk-candidate/`.
+The validated candidate is at `CatgirlsEngine/build/rename0200/sdk-candidate/`.
 Each build retains a `validation.json` report in its own directory.
 The packager archives a superseded candidate in the new build's directory.
 A successful build
@@ -107,7 +107,7 @@ their own data directory. The Explorer map under
 
 The catalog script snapshots the byte-matched Studio and Calibrator source
 documents and the Calibrator's base graph, layout continuity, map and Python
-generator. The checkouts are `CatgirlStudio` and `CatgirlsCalibrator`, which hold
+generator. The checkouts are `CatgirlsStudio` and `CatgirlsCalibrator`, which hold
 the former 2.5 worktrees' work. It runs the existing Calibrator
 generator on that snapshot and checks the four source digests, the generated
 graph digest and the catalog reference. The catalog includes 105 prefabs,

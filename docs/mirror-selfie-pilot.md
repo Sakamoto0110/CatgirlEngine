@@ -4,7 +4,7 @@ This is the author review packet for [CGE-TODO-003](../TODO.md#calibrate-and-qua
 
 ## Catalog and current defaults
 
-The active 2.5.2 source entry is `/prefabs/104` in `Worktrees/CatgirlStudio/expansion25/data/prefabs.json`. Its label is “Selfie de corpo inteiro no espelho” and its category is “Em pé”. The installed SDK graph identifies it as `prefabs#/k:prefabs/id:mirror-selfie-full`, with source ID `mirror-selfie-full`. All four source files in the Studio and Explorer 2.5.2 worktrees match the installed catalog manifest.
+The active 2.5.2 source entry is `/prefabs/104` in `CatgirlsStudio/data/prefabs.json`. Its label is “Selfie de corpo inteiro no espelho” and its category is “Em pé”. The installed SDK graph identifies it as `prefabs#/k:prefabs/id:mirror-selfie-full`, with source ID `mirror-selfie-full`. All four source files in the Studio and Explorer 2.5.2 worktrees match the installed catalog manifest.
 
 | Default field | Effective owner | Canonical target |
 | --- | --- | --- |
@@ -244,7 +244,7 @@ To replay from the workspace root while the scratch data is available, run the e
 ```powershell
 $pilot = Join-Path $env:TEMP 'cge-todo-003-mirror-selfie-jbujyit5'
 $catalog = 'SDKs/CatgirlEngine/catalogs/2.5.2'
-$cli = 'CatgirlCLI/build/consolidated/bin/catgirl-scene25.exe'
+$cli = 'CatgirlsCLI/build/consolidated/bin/catgirl-scene25.exe'
 & $cli --identity
 & $cli $catalog evaluate (Join-Path $pilot 'draft-format-landscape.json')
 & $cli $catalog evaluate (Join-Path $pilot 'draft-book-hands-occupied.json')

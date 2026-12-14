@@ -1,4 +1,4 @@
-# CatgirlEngine roadmap
+# CatgirlsEngine roadmap
 
 ## Weighted compatibility for scene selection
 
@@ -144,7 +144,7 @@ operations against exhaustive enumeration on small independent fixtures.
 
 #### Qualify the SDK and integrate the consumers
 
-1. Package a separate SDK candidate and use CatgirlCLI to replay the pilot,
+1. Package a separate SDK candidate and use CatgirlsCLI to replay the pilot,
    inspect explanations and compare seeds, limits and cancellation offline.
 2. Have CatgirlsCalibrator display the effective selections, conflicts and
    score contributions. Distinguish relation type from preference strength.

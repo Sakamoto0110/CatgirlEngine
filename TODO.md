@@ -191,7 +191,7 @@ for the first native pilot. Fixture weights are provisional.
       six CTest groups. Two rankings, 262,144 seeded draws and 14 legacy
       responses matched the references byte for byte. See the workspace
       evidence in `Evidence/GraphEngine/Calibration/Integration/SDK/parity.json`.
-- [x] Exercise weighted ranking and sampling through CatgirlCLI and replay
+- [x] Exercise weighted ranking and sampling through CatgirlsCLI and replay
       the historical command contracts.
       Release x64 passed 58 weighted cases and both legacy suites (108 and
       112 cases). The pilot produced 32,082, 27,789, 21,237 and 16,294
@@ -203,7 +203,7 @@ for the first native pilot. Fixture weights are provisional.
       in `Evidence/GraphEngine/Calibration/Integration/Explorer/weighted-review.png`.
       The folded view retained the canonical destination and both anchors.
 - [x] Exercise opt-in weighted scene selection and reproducible prompts in
-      CatgirlStudio. Check locks, legacy behavior and both publication modes.
+      CatgirlsStudio. Check locks, legacy behavior and both publication modes.
       Both offline publications passed the scene and tamper checks. A seeded
       Chaos roll selected landscape with reading and produced a 1536 by 1024
       request. No image was generated. See the workspace evidence in
