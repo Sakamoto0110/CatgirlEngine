@@ -2,8 +2,9 @@ name: Windows deployment CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,18 +13,75 @@ permissions:
 jobs:
   windows:
     name: Validate CatgirlEngine on Windows
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'deploy/'))
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      FIXTURES_SHA: a1af78fdf1adf3f52e6050ccce97ab8b7e322dc8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.CANDIDATE_SHA }}
           persist-credentials: false
-      - name: Build, test, and install
+
+      - name: Verify the candidate
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -cne $env:CANDIDATE_SHA) { throw 'Unexpected checkout.' }
+
+      - name: Check out the matching 2.5.2 regression fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Sakamoto0110/CatgirlsCalibrator
+          ref: ${{ env.FIXTURES_SHA }}
+          path: build/calibrator-fixtures
+          persist-credentials: false
+          sparse-checkout: |
+            data
+            tests/fixtures/scene25
+            tools
+
+      - name: Build, test and stage the Windows install
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake -S . -B build/ci -A x64 -DBUILD_TESTING=ON
-          cmake --build build/ci --config Release --parallel
-          ctest --test-dir build/ci -C Release --output-on-failure --no-tests=error
-          cmake --install build/ci --config Release --prefix build/ci-install
+          $fixtures = Join-Path $env:GITHUB_WORKSPACE 'build/calibrator-fixtures'
+          if ((git -C $fixtures rev-parse HEAD) -cne $env:FIXTURES_SHA) { throw 'Unexpected fixtures.' }
+          cmake -S . -B build/ci -A x64 -DBUILD_TESTING=ON `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_SHARED_LINKER_FLAGS=/Brepro `
+            -DCMAKE_INSTALL_DOCDIR=share/doc/CatgirlEngine "-DCGE_252_EXPLORER_SOURCE=$fixtures"
+          cmake --build build/ci --config Release --parallel 6
+          $suite = ctest --test-dir build/ci -C Release --show-only=json-v1 | ConvertFrom-Json
+          if ($suite.tests.Count -lt 9) { throw 'Missing Engine regression tests.' }
+          ctest --test-dir build/ci -C Release --output-on-failure --no-tests=error --output-junit "$env:RUNNER_TEMP/tests.xml"
+          cmake --install build/ci --config Release --prefix "$env:RUNNER_TEMP/package"
+
+      - name: Archive the verified package and evidence
+        shell: pwsh
+        run: |
+          $artifacts = [IO.Directory]::CreateDirectory("$env:RUNNER_TEMP/evidence").FullName
+          $file = 'CatgirlsEngine-win-x64-install.zip'
+          [IO.Compression.ZipFile]::CreateFromDirectory("$env:RUNNER_TEMP/package", "$artifacts/$file")
+          $hash = (Get-FileHash -LiteralPath "$artifacts/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$artifacts/$file.sha256" -Value ("$hash  $file" + [char]10) -Encoding ascii -NoNewline
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/tests.xml" -Destination $artifacts
+          [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            commit = $env:CANDIDATE_SHA
+            runId = $env:GITHUB_RUN_ID
+            runAttempt = $env:GITHUB_RUN_ATTEMPT
+            event = $env:GITHUB_EVENT_NAME
+            fixtures = $env:FIXTURES_SHA
+            packages = [ordered]@{ $file = $hash }
+          } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$artifacts/provenance.json" -Encoding utf8NoBOM
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CatgirlsEngine-win-x64-install
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          compression-level: 0
